@@ -1,0 +1,121 @@
+:root {
+  --c-slate-50: 248 250 252;
+  --c-slate-100: 241 245 249;
+  --c-slate-200: 226 232 240;
+  --c-slate-300: 203 213 225;
+  --c-slate-400: 148 163 184;
+  --c-slate-500: 100 116 139;
+  --c-slate-600: 71 85 105;
+  --c-slate-700: 51 65 85;
+  --c-slate-800: 30 41 59;
+  --c-slate-900: 15 23 42;
+  --c-brand-50: 255 241 243;
+  --c-brand-100: 255 224 230;
+  --c-brand-200: 254 197 208;
+  --c-brand-700: 136 19 55;
+  --c-brand-800: 111 18 48;
+  --c-emerald-50: 236 253 245;
+  --c-emerald-100: 209 250 229;
+  --c-emerald-200: 167 243 208;
+  --c-emerald-700: 4 120 87;
+  --c-emerald-800: 6 95 70;
+  --c-rose-50: 255 241 242;
+  --c-rose-100: 255 228 230;
+  --c-rose-200: 254 205 211;
+  --c-rose-700: 190 18 60;
+  --c-rose-800: 159 18 57;
+  --c-amber-50: 255 251 235;
+  --c-amber-100: 254 243 199;
+  --c-amber-200: 253 230 138;
+  --c-amber-700: 180 83 9;
+  --c-amber-800: 146 64 14;
+  --c-sky-50: 240 249 255;
+  --c-sky-100: 224 242 254;
+  --c-sky-200: 186 230 253;
+  --c-sky-700: 3 105 161;
+  --c-sky-800: 7 89 133;
+  --c-violet-50: 245 243 255;
+  --c-violet-100: 237 233 254;
+  --c-violet-200: 221 214 254;
+  --c-violet-700: 109 40 217;
+  --c-violet-800: 91 33 182;
+  --c-ink: 15 23 42;
+  --c-surface: 255 255 255;
+  --c-page: 241 243 245;
+}
+
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --c-slate-50: 11 17 32;
+    --c-slate-100: 30 41 59;
+    --c-slate-200: 44 56 77;
+    --c-slate-300: 64 77 99;
+    --c-slate-400: 113 128 150;
+    --c-slate-500: 148 163 184;
+    --c-slate-600: 176 188 204;
+    --c-slate-700: 203 213 225;
+    --c-slate-800: 226 232 240;
+    --c-slate-900: 241 245 249;
+    --c-brand-50: 45 12 22;
+    --c-brand-100: 64 16 31;
+    --c-brand-200: 95 24 46;
+    --c-brand-700: 251 152 171;
+    --c-brand-800: 254 197 208;
+    --c-emerald-50: 13 42 34;
+    --c-emerald-100: 18 57 45;
+    --c-emerald-200: 29 90 69;
+    --c-emerald-700: 110 231 183;
+    --c-emerald-800: 167 243 208;
+    --c-rose-50: 51 18 28;
+    --c-rose-100: 74 26 40;
+    --c-rose-200: 107 38 56;
+    --c-rose-700: 253 164 175;
+    --c-rose-800: 254 205 211;
+    --c-amber-50: 46 36 16;
+    --c-amber-100: 63 49 21;
+    --c-amber-200: 107 82 32;
+    --c-amber-700: 252 211 77;
+    --c-amber-800: 253 230 138;
+    --c-sky-50: 12 38 51;
+    --c-sky-100: 17 52 71;
+    --c-sky-200: 27 79 107;
+    --c-sky-700: 125 211 252;
+    --c-sky-800: 186 230 253;
+    --c-violet-50: 34 26 61;
+    --c-violet-100: 46 35 84;
+    --c-violet-200: 70 53 122;
+    --c-violet-700: 196 181 253;
+    --c-violet-800: 221 214 254;
+    --c-ink: 241 245 249;
+    --c-surface: 19 28 46;
+    --c-page: 11 17 32;
+  }
+}
+
+/* Білі поверхні (картки, поля, шапка) у темній темі стають темними */
+@media screen {
+  html.dark .bg-white {
+    background-color: rgb(var(--c-surface));
+  }
+  html.dark .bg-white\/90 {
+    background-color: rgb(var(--c-surface) / 0.9);
+  }
+  html.dark .bg-white\/80 {
+    background-color: rgb(var(--c-surface) / 0.8);
+  }
+  html.dark .hover\:bg-white:hover {
+    background-color: rgb(var(--c-surface));
+  }
+  html.dark .shadow-sm,
+  html.dark .shadow {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+  html.dark img {
+    filter: brightness(0.92);
+  }
+}
+
+html {
+  transition: background-color 0.2s ease;
+}
