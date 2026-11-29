@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api/client.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import CarCard from "../components/CarCard.jsx";
@@ -278,7 +278,52 @@ function SettingsTab() {
           Зберегти
         </button>
       </form>
-      <TelegramCard />
+      <div className="space-y-6">
+        <TelegramCard />
+        <PrivacyCard />
+      </div>
+    </div>
+  );
+}
+
+/** Згода на обробку персональних даних і видалення акаунта (відкликання згоди). */
+function PrivacyCard() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const remove = async () => {
+    setError("");
+    try {
+      await api("/auth/me", { method: "DELETE" });
+      logout();
+      navigate("/", { replace: true });
+    } catch (e) {
+      setError(e.message);
+      setConfirm(false);
+    }
+  };
+  return (
+    <div className="card space-y-3 p-6">
+      <h3 className="font-semibold">Персональні дані</h3>
+      <p className="text-sm text-slate-600">
+        {user.consentAt
+          ? `Згоду на обробку персональних даних надано ${new Date(user.consentAt).toLocaleDateString("uk-UA")} (редакція ${user.consentVersion}).`
+          : "Згоду на обробку персональних даних буде запитано під час першого замовлення."}{" "}
+        <Link to="/privacy" className="text-brand-700 hover:underline">Політика конфіденційності</Link>
+      </p>
+      <Alert>{error}</Alert>
+      {!confirm ? (
+        <button type="button" className="btn-ghost px-0 text-rose-600" onClick={() => setConfirm(true)}>Видалити акаунт і відкликати згоду</button>
+      ) : (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          Ім'я, пошту й телефон буде знеособлено, майбутні тест-драйви скасовано. Історія замовлень залишиться без ваших даних. Продовжити?
+          <div className="mt-2 flex gap-2">
+            <button type="button" className="btn-danger py-1.5" onClick={remove}>Так, видалити</button>
+            <button type="button" className="btn-secondary py-1.5" onClick={() => setConfirm(false)}>Скасувати</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
