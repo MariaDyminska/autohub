@@ -120,7 +120,7 @@ html {
   transition: background-color 0.2s ease;
 }
 
-/* ---------- Гайка, маскот AutoHub ---------- */
+/* ---------- Єнот, маскот AutoHub ---------- */
 .mascot .mascot-nightcap { display: none; }
 html.dark .mascot .mascot-nightcap { display: inline; }
 html.dark .mascot .mascot-cap { display: none; }
@@ -146,3 +146,8 @@ html.dark img.mascot, html.dark svg.mascot { filter: none; }
 @keyframes mascot-drive { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
 @keyframes mascot-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes confetti-fall { from { transform: translateY(-10vh) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(720deg); opacity: 0.8; } }
+
+/* золота кепка — нагорода за всі наліпки */
+html.enot-gold .mascot .mascot-cap path { fill: #f59e0b; }
+html.enot-gold .mascot .mascot-cap rect { fill: #d97706; }
+html.enot-gold .mascot .mascot-cap circle { fill: #fff7ed; }
