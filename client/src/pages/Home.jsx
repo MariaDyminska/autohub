@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import CarCard from '../components/CarCard.jsx';
 import CarImage from '../components/CarImage.jsx';
 import { Spinner } from '../components/ui.jsx';
+import Mascot from '../components/Mascot.jsx';
 import { useReference } from '../utils/useReference.js';
 import { formatNumber, formatUsd, LABELS, plural } from '../utils/format.js';
 
@@ -23,6 +24,14 @@ const SERVICES = [
   ['Trade-in за хвилину', 'Оцінка вашого авто і залік у покупку', '/trade-in', 'M4 7h13l-3-3M20 17H7l3 3'],
   ['Порівняння авто', 'Сім критеріїв і підказка, що вигідніше', '/compare', 'M9 3v18M15 3v18M4 8h5M15 16h5'],
 ];
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 5) return ['Доброї ночі!', 'Я теж не сплю — шукаймо авто разом.'];
+  if (h < 12) return ['Доброго ранку!', 'Кава вже є, тепер підберемо авто.'];
+  if (h < 18) return ['Доброго дня!', 'Я Гайка, механік AutoHub. Напиши, що шукаєш, — знайду.'];
+  return ['Доброго вечора!', 'Саме час спокійно погортати каталог.'];
+}
 
 const toQuery = (obj) => new URLSearchParams(Object.entries(obj).filter(([, v]) => v !== '' && v != null)).toString();
 
@@ -110,6 +119,12 @@ export default function Home() {
           </h1>
           <p className="mt-2 max-w-2xl text-white/80">Нові та перевірені авто з пробігом. Кредит від 0 %, trade-in і тест-драйв онлайн.</p>
           <div className="mt-6 max-w-4xl"><SearchPanel stats={stats} /></div>
+          <div className="pointer-events-none absolute bottom-0 right-4 hidden flex-col items-end xl:flex">
+            <div className="mr-10 max-w-[14rem] rounded-2xl rounded-br-sm bg-white px-4 py-3 text-sm text-slate-700 shadow-lg">
+              <b className="text-slate-900">{greeting()[0]}</b> {greeting()[1]}
+            </div>
+            <Mascot size={140} />
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {QUICK.map(([label, q]) => (
               <Link key={label} to={`/catalog?${toQuery(q)}`} className="rounded-full border border-white/30 bg-white/10 px-3 py-1 text-sm hover:bg-white/20">{label}</Link>
