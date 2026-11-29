@@ -41,9 +41,9 @@ test('реєстрація: валідація і дублікат пошти', 
   const bad = await call('POST', '/auth/register', { name: 'A', email: 'bad', password: '1' });
   assert.equal(bad.status, 400);
   assert.ok(bad.data.errors.email && bad.data.errors.password);
-  const ok = await call('POST', '/auth/register', { name: 'Тест Тестович', email: 'test@ex.ua', password: 'secret1' });
+  const ok = await call('POST', '/auth/register', { name: 'Тест Тестович', email: 'test@ex.ua', password: 'secret1', consent: true });
   assert.equal(ok.status, 201);
-  const dup = await call('POST', '/auth/register', { name: 'Тест', email: 'test@ex.ua', password: 'secret1' });
+  const dup = await call('POST', '/auth/register', { name: 'Тест', email: 'test@ex.ua', password: 'secret1', consent: true });
   assert.equal(dup.status, 409);
 });
 
@@ -112,4 +112,45 @@ test('кредитний калькулятор: валідація параме
   const r = await call('POST', '/credit/compare', { price: 20000, downPayment: 25000, term: 48 });
   assert.equal(r.status, 400);
   assert.ok(r.data.errors.downPayment);
+});
+
+test('промокод Єнота: персональний, перевіряється на сервері, лише один раз', async () => {
+  const t = await login('maria@autohub.ua', 'user123');
+  const other = await login('taras@autohub.ua', 'user123');
+  const { data: reward } = await call('GET', '/orders/reward', null, t);
+  assert.match(reward.code, /^ENOT-[A-Z2-9]{8}$/);
+  const { data: otherReward } = await call('GET', '/orders/reward', null, other);
+  assert.notEqual(reward.code, otherReward.code, 'у кожного свій код');
+
+  const cars = db.cars.find((c) => c.status === 'available').slice(0, 2);
+  // чужий і вигаданий код не приймаються
+  assert.equal((await call('POST', '/orders/preview', { carId: cars[0].id, promoCode: otherReward.code }, t)).status, 400);
+  assert.equal((await call('POST', '/orders/preview', { carId: cars[0].id, promoCode: 'ENOT-AAAAAAAA' }, t)).status, 400);
+  // власний код додає подарунок за $0
+  const ok = await call('POST', '/orders', { carId: cars[0].id, promoCode: reward.code.toLowerCase() }, t);
+  assert.equal(ok.status, 201);
+  assert.ok(ok.data.accessories.some((a) => a.id === 'gift-enot' && a.price === 0));
+  assert.equal(ok.data.promoCode, reward.code);
+  // повторно — ні
+  const again = await call('POST', '/orders/preview', { carId: cars[1].id, promoCode: reward.code }, t);
+  assert.equal(again.status, 409);
+  assert.equal((await call('GET', '/orders/reward', null, t)).data.used, true);
+});
+
+test('згода на обробку персональних даних: обовʼязкова, з датою; видалення акаунта знеособлює дані', async () => {
+  const no = await call('POST', '/auth/register', { name: 'Без Згоди', email: 'noconsent@ex.ua', password: 'secret1' });
+  assert.equal(no.status, 400);
+  assert.ok(no.data.errors.consent);
+  const reg = await call('POST', '/auth/register', { name: 'Зі Згодою', email: 'consent@ex.ua', password: 'secret1', consent: true });
+  assert.equal(reg.status, 201);
+  assert.ok(reg.data.user.consentAt);
+  assert.equal(reg.data.user.consentVersion, '2026-11');
+  const token = reg.data.token;
+  const del = await call('DELETE', '/auth/me', null, token);
+  assert.equal(del.status, 204);
+  const u = db.users.findOne((x) => x.id === reg.data.user.id);
+  assert.equal(u.name, 'Видалений користувач');
+  assert.equal(u.consentAt, null);
+  assert.ok(u.email.endsWith('@autohub.invalid'));
+  assert.equal((await call('POST', '/auth/login', { email: 'consent@ex.ua', password: 'secret1' })).status, 401);
 });

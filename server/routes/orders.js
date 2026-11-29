@@ -7,6 +7,8 @@ import { enrichCar, getSettings } from '../services/catalog.js';
 import { calculateCredit } from '../services/credit.js';
 import { CAR_STATUS_FOR_ORDER, canTransition, nextOrderNumber, orderTotals } from '../services/orders.js';
 import { round } from '../services/valuation.js';
+import { ENOT_GIFT, enotCode, isValidEnotCode } from '../services/rewards.js';
+import { consentFields, gaveConsent } from '../services/consent.js';
 
 const router = Router();
 const ACTIVE = ['new', 'confirmed', 'paid'];
@@ -61,6 +63,17 @@ export function buildOrder(body, user) {
   const ids = Array.isArray(body.accessoryIds) ? body.accessoryIds : [];
   const accessories = db.accessories.find((a) => ids.includes(a.id) && a.active).map(({ id, name, price }) => ({ id, name, price }));
 
+  // промокод Єнота: подарунок за всі наліпки, один раз на користувача
+  let promoCode = null;
+  if (body.promoCode) {
+    if (!isValidEnotCode(body.promoCode, user.id)) throw new HttpError(400, 'Промокод недійсний', { promoCode: 'Такого промокоду немає або він належить іншому користувачу' });
+    if (db.orders.findOne((o) => o.userId === user.id && o.promoCode && o.status !== 'cancelled')) {
+      throw new HttpError(409, 'Подарунок Єнота вже використано', { promoCode: 'Цей промокод уже застосовано в іншому замовленні' });
+    }
+    promoCode = enotCode(user.id);
+    accessories.push({ id: ENOT_GIFT.id, name: ENOT_GIFT.name, price: ENOT_GIFT.price });
+  }
+
   let tradeIn = null;
   if (body.tradeInId) {
     const v = db.valuations.getById(body.tradeInId);
@@ -95,6 +108,7 @@ export function buildOrder(body, user) {
     ...totals,
     toPayUah: round(totals.toPay * getSettings().usdRate),
     comment: String(body.comment || '').trim().slice(0, 500),
+    ...(promoCode ? { promoCode } : {}),
   };
 }
 
@@ -105,6 +119,11 @@ router.post('/preview', requireAuth, (req, res) => {
 
 // POST /api/orders — оформлення замовлення
 router.post('/', requireAuth, (req, res) => {
+  // акаунти, створені до появи згоди, підтверджують її під час першого замовлення
+  if (!req.user.consentAt) {
+    if (!gaveConsent(req.body)) throw new HttpError(400, 'Потрібна згода на обробку персональних даних', { consent: 'Підтвердіть згоду, щоб оформити замовлення' });
+    db.users.update(req.user.id, consentFields());
+  }
   const data = buildOrder(req.body, req.user);
   const now = new Date().toISOString();
   const order = db.orders.insert({
@@ -115,6 +134,12 @@ router.post('/', requireAuth, (req, res) => {
   });
   notify.orderCreated(order);
   res.status(201).json(enrichOrder(order));
+});
+
+// GET /api/orders/reward — персональний промокод Єнота (відкривається на сторінці наліпок)
+router.get('/reward', requireAuth, (req, res) => {
+  const used = Boolean(db.orders.findOne((o) => o.userId === req.user.id && o.promoCode && o.status !== 'cancelled'));
+  res.json({ code: enotCode(req.user.id), gift: ENOT_GIFT, used });
 });
 
 // GET /api/orders/my — замовлення клієнта
