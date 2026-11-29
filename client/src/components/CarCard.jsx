@@ -83,7 +83,7 @@ function CarRow({ car, showStatus, footer }) {
         </div>
         <Specs car={car} className="mt-1 max-w-md" />
         <div className="flex flex-wrap gap-1.5 text-xs">
-          <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700">✓ VIN перевірено</span>
+          {car.vinVerified && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-700" title="Формат, контрольна цифра і рік у VIN перевірені за ISO 3779">✓ VIN перевірено</span>}
           <span className="rounded border border-slate-200 px-1.5 py-0.5 text-slate-600">{car.color}</span>
           <span className="rounded border border-slate-200 px-1.5 py-0.5 text-slate-600">{car.power} к.с.</span>
           {LABELS.bodyType[car.bodyType] && <span className="rounded border border-slate-200 px-1.5 py-0.5 text-slate-600">{LABELS.bodyType[car.bodyType]}</span>}
