@@ -29,7 +29,7 @@ test('PostgreSQL: демо-дані, запис через API і повторн
 
   const health = await (await fetch(`${base}/health`)).json();
   assert.equal(health.storage, 'postgres');
-  const reg = await post('/auth/register', { name: 'Петро Іваненко', email: 'petro@ex.ua', password: 'secret1' });
+  const reg = await post('/auth/register', { name: 'Петро Іваненко', email: 'petro@ex.ua', password: 'secret1', consent: true });
   assert.equal(reg.status, 201);
   const { token } = await reg.json();
   const car = db.cars.findOne((c) => c.status === 'available');
