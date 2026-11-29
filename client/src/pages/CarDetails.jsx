@@ -11,6 +11,7 @@ import TestDriveBooking from '../components/TestDriveBooking.jsx';
 import { EmptyState, Spinner, Tabs } from '../components/ui.jsx';
 import { useReference } from '../utils/useReference.js';
 import { formatNumber, formatUah, formatUsd, LABELS } from '../utils/format.js';
+import { trackCarView } from '../utils/stickers.js';
 
 export default function CarDetails() {
   const { id } = useParams();
@@ -28,6 +29,7 @@ export default function CarDetails() {
     api(`/cars/${id}`)
       .then((d) => {
         setData(d);
+        trackCarView(d.item.id);
         const price = d.item.price;
         return api('/credit/compare', { method: 'POST', body: { price, downPayment: Math.round(price * 0.3), term: 48 } });
       })

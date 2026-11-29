@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { unlock } from '../utils/stickers.js';
 
 /**
  * «Обране» і «Порівняння» — списки ідентифікаторів авто.
@@ -31,6 +32,12 @@ export function GarageProvider({ children }) {
 
   useEffect(() => { writeList('autohub_favorites', favorites); }, [favorites]);
   useEffect(() => { writeList('autohub_compare', compare); }, [compare]);
+  // наліпки Гайки
+  useEffect(() => {
+    if (favorites.length >= 1) unlock('first-fav');
+    if (favorites.length >= 5) unlock('garage-5');
+  }, [favorites]);
+  useEffect(() => { if (compare.length >= 3) unlock('compare-3'); }, [compare]);
   useEffect(() => {
     if (!notice) return undefined;
     const t = setTimeout(() => setNotice(''), 3000);

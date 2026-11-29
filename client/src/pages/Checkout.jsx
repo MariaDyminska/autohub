@@ -6,6 +6,7 @@ import CreditOffers from '../components/CreditOffers.jsx';
 import { Alert, EmptyState, Field, Spinner } from '../components/ui.jsx';
 import { useReference } from '../utils/useReference.js';
 import { formatUah, formatUsd } from '../utils/format.js';
+import { celebrate, unlock } from '../utils/stickers.js';
 
 const TERMS = [12, 24, 36, 48, 60, 72, 84];
 
@@ -63,6 +64,8 @@ export default function Checkout() {
     try {
       const body = { ...baseBody, payment, comment, credit: payment === 'credit' ? { programId, downPayment, term } : null };
       const order = await api('/orders', { method: 'POST', body });
+      celebrate(`Замовлення ${order.number} оформлено!`);
+      unlock('order');
       navigate('/profile?tab=orders', { state: { notice: `Замовлення ${order.number} оформлено. Менеджер зв’яжеться з вами для підтвердження.` } });
     } catch (e) {
       setError(e.message);

@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Alert, Spinner } from './ui.jsx';
 import { formatDayLabel } from '../utils/format.js';
+import { unlock } from '../utils/stickers.js';
 
 /** Вибір дня й вільного годинного слоту для тест-драйву конкретного авто. */
 export default function TestDriveBooking({ carId }) {
@@ -25,6 +26,7 @@ export default function TestDriveBooking({ carId }) {
     try {
       await api('/test-drives', { method: 'POST', body: { carId, date, time, comment } });
       setMsg({ tone: 'success', text: `Ви записані на ${formatDayLabel(date).full}, ${time}. Чекаємо вас у салоні!` });
+      unlock('test-drive');
       setTime('');
       load(date);
     } catch (e) {

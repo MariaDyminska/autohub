@@ -5,6 +5,7 @@ import CarCard from '../components/CarCard.jsx';
 import { EmptyState, Pagination, Spinner } from '../components/ui.jsx';
 import { useReference } from '../utils/useReference.js';
 import { formatNumber, LABELS, plural } from '../utils/format.js';
+import { unlock } from '../utils/stickers.js';
 
 const FILTER_KEYS = ['condition', 'text', 'search', 'brandId', 'modelId', 'bodyType', 'fuel', 'transmission', 'priceMin', 'priceMax', 'yearMin', 'yearMax', 'mileageMax', 'sort', 'page'];
 
@@ -17,7 +18,10 @@ export default function Catalog() {
 
   useEffect(() => {
     setData(null);
-    api('/cars', { query: { ...query, limit: 15 } }).then(setData);
+    api('/cars', { query: { ...query, limit: 15 } }).then((d) => {
+      setData(d);
+      if (d.understood) unlock('smart-search');
+    });
     window.scrollTo({ top: 0 });
   }, [query]);
 
@@ -124,7 +128,7 @@ export default function Catalog() {
             ))}
           </div>
           {!data ? <Spinner /> : data.items.length === 0 ? (
-            <EmptyState title="Нічого не знайдено" text="Спробуйте змінити або скинути фільтри." />
+            <EmptyState title="Таких авто поки немає" text="Гайка перерила весь склад. Спробуйте прибрати один із фільтрів або написати запит інакше." action={<button type="button" className="btn-secondary" onClick={() => setParams({})}>Скинути фільтри</button>} />
           ) : (
             <>
               <div className="space-y-3">

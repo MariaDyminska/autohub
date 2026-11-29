@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { unlock } from '../utils/stickers.js';
 
 const KEY = 'autohub_theme';
 
@@ -23,6 +24,7 @@ export default function ThemeToggle({ className = '' }) {
   const toggle = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
+    if (next === 'dark') unlock('dark-mode');
     try {
       localStorage.setItem(KEY, next);
     } catch {

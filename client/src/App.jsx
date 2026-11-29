@@ -16,6 +16,7 @@ import Admin from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Compare from './pages/Compare.jsx';
 import Favorites from './pages/Favorites.jsx';
+import Stickers from './pages/Stickers.jsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="cars/:id" element={<CarDetails />} />
           <Route path="compare" element={<Compare />} />
           <Route path="favorites" element={<Favorites />} />
+          <Route path="stickers" element={<Stickers />} />
           <Route path="credit" element={<CreditCalculator />} />
           <Route path="trade-in" element={<TradeIn />} />
           <Route path="order/:carId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
