@@ -4,7 +4,7 @@ import { HttpError } from '../utils/http.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { enrichCar, getSettings } from '../services/catalog.js';
 import { findSimilar } from '../services/similar.js';
-import { vinRegion } from '../services/vin.js';
+import { checkVin, vinRegion } from '../services/vin.js';
 import { availableSlots, bookingDays } from '../services/testDrive.js';
 import { compareCars } from '../services/compare.js';
 import { describeQuery, matchCars, parseQuery } from '../services/textSearch.js';
@@ -112,7 +112,7 @@ router.get('/:id', optionalAuth, (req, res) => {
   if (req.user?.role !== 'admin') db.cars.update(car.id, { views: (car.views || 0) + 1 });
   const item = enrichCar(db.cars.getById(car.id));
   const candidates = db.cars.find((c) => c.status === 'available').map(enrichCar);
-  res.json({ item: { ...item, vinRegion: vinRegion(item.vin) }, similar: findSimilar(item, candidates, 4) });
+  res.json({ item: { ...item, vinRegion: vinRegion(item.vin), vinCheck: checkVin(item.vin, item.year) }, similar: findSimilar(item, candidates, 4) });
 });
 
 // GET /api/cars/:id/slots?date=YYYY-MM-DD — вільні слоти для тест-драйву

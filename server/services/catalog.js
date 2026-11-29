@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from './defaultSettings.js';
 import { evaluateVehicle, round } from './valuation.js';
 import { HttpError } from '../utils/http.js';
 import { wikiTitle } from './photos.js';
+import { checkVin } from './vin.js';
 
 export function getSettings() {
   return { ...DEFAULT_SETTINGS, ...db.settings.get() };
@@ -52,5 +53,6 @@ export function enrichCar(car) {
     wiki: model ? wikiTitle(brand?.name, model) : '',
     title: `${brand?.name || ''} ${model?.name || ''}`.trim(),
     priceUah: Math.round(car.price * settings.usdRate),
+    vinVerified: checkVin(car.vin, car.year).ok,
   };
 }
