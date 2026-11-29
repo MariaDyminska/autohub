@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Alert, Field } from '../components/ui.jsx';
+import ConsentCheckbox from '../components/ConsentCheckbox.jsx';
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', consent: false });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +46,8 @@ export default function Register() {
         <Field label="Пароль" error={errors.password} hint="Щонайменше 6 символів">
           <input className="input" type="password" value={form.password} onChange={set('password')} />
         </Field>
-        <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'Створення…' : 'Створити обліковий запис'}</button>
+        <ConsentCheckbox checked={form.consent} onChange={(v) => { setForm({ ...form, consent: v }); setErrors({ ...errors, consent: '' }); }} error={errors.consent} />
+        <button type="submit" className="btn-primary w-full" disabled={busy || !form.consent}>{busy ? 'Створення…' : 'Створити обліковий запис'}</button>
         <p className="text-center text-sm text-slate-500">
           Вже маєте обліковий запис? <Link to="/login" className="font-semibold text-brand-700">Увійти</Link>
         </p>
