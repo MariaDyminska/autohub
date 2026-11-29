@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import Mascot from './Mascot.jsx';
 
 /** Поле форми з підписом і повідомленням про помилку. */
 export function Field({ label, error, hint, children, className = '' }) {
@@ -14,17 +15,17 @@ export function Field({ label, error, hint, children, className = '' }) {
 
 export function Spinner({ label = 'Завантаження…' }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-16 text-slate-500">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" />
+    <div className="flex flex-col items-center justify-center gap-1 py-12 text-sm text-slate-500" role="status">
+      <Mascot mood="work" size={56} title="Гайка працює" />
       {label}
     </div>
   );
 }
 
-export function EmptyState({ title, text, action }) {
+export function EmptyState({ title, text, action, mood = 'sad' }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-xl font-bold text-brand-600">?</div>
+    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <Mascot mood={mood} size={84} />
       <div className="font-semibold text-slate-800">{title}</div>
       {text && <p className="max-w-md text-sm text-slate-500">{text}</p>}
       {action && <div className="mt-2">{action}</div>}

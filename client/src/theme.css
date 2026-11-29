@@ -119,3 +119,30 @@
 html {
   transition: background-color 0.2s ease;
 }
+
+/* ---------- Гайка, маскот AutoHub ---------- */
+.mascot .mascot-nightcap { display: none; }
+html.dark .mascot .mascot-nightcap { display: inline; }
+html.dark .mascot .mascot-cap { display: none; }
+html.dark img.mascot, html.dark svg.mascot { filter: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-bob { animation: mascot-bob 2.8s ease-in-out infinite; }
+  .mascot-breathe { animation: mascot-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .mascot-jump { animation: mascot-jump 0.9s ease-in-out infinite; }
+  .mascot-wrench { animation: mascot-wrench 0.7s ease-in-out infinite alternate; transform-origin: 104px 138px; }
+  .mascot-zzz { animation: mascot-zzz 2.4s ease-in-out infinite; }
+  .mascot-eyes { animation: mascot-blink 5s infinite; transform-origin: 70px 78px; }
+  .mascot-drive { animation: mascot-drive 3.2s cubic-bezier(.45,.05,.55,.95) forwards; }
+  .mascot-pop { animation: mascot-pop 0.35s ease-out; }
+  .confetti-piece { animation: confetti-fall 2.6s linear forwards; }
+}
+@keyframes mascot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes mascot-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.97); } }
+@keyframes mascot-jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px) rotate(-3deg); } 60% { transform: translateY(-14px) rotate(3deg); } }
+@keyframes mascot-wrench { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes mascot-zzz { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+@keyframes mascot-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes mascot-drive { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+@keyframes mascot-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes confetti-fall { from { transform: translateY(-10vh) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(720deg); opacity: 0.8; } }

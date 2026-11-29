@@ -39,6 +39,7 @@ export default function Compare() {
     return (
       <div className="container-page py-16">
         <EmptyState
+          mood="work"
           title="Додайте авто до порівняння"
           text={error || 'Натисніть кнопку порівняння на картках у каталозі — можна обрати від 2 до 3 авто.'}
           action={<Link to="/catalog" className="btn-primary">До каталогу</Link>}
