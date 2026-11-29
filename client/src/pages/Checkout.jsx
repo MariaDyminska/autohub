@@ -6,7 +6,9 @@ import CreditOffers from '../components/CreditOffers.jsx';
 import { Alert, EmptyState, Field, Spinner } from '../components/ui.jsx';
 import { useReference } from '../utils/useReference.js';
 import { formatUah, formatUsd } from '../utils/format.js';
-import { celebrate, unlock } from '../utils/stickers.js';
+import { celebrate, savedPromo, unlock } from '../utils/stickers.js';
+import ConsentCheckbox from '../components/ConsentCheckbox.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const TERMS = [12, 24, 36, 48, 60, 72, 84];
 
@@ -28,6 +30,12 @@ export default function Checkout() {
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [promo, setPromo] = useState(savedPromo);
+  const [promoApplied, setPromoApplied] = useState(savedPromo);
+  const [promoError, setPromoError] = useState('');
+  const { user, setUser } = useAuth();
+  const needConsent = !user?.consentAt;
+  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     api(`/cars/${carId}`).then((d) => setCar(d.item)).catch((e) => setError(e.message));
@@ -35,11 +43,18 @@ export default function Checkout() {
   }, [carId]);
 
   // Підсумок без кредиту — щоб знати суму до сплати для розрахунку кредиту
-  const baseBody = { carId, accessoryIds, tradeInId: tradeInId || null, payment: 'cash' };
+  const baseBody = { carId, accessoryIds, tradeInId: tradeInId || null, payment: 'cash', promoCode: promoApplied || undefined };
   useEffect(() => {
     if (!car) return;
-    api('/orders/preview', { method: 'POST', body: baseBody }).then((p) => { setPreview(p); setError(''); }).catch((e) => setError(e.message));
-  }, [car, accessoryIds, tradeInId]); // eslint-disable-line react-hooks/exhaustive-deps
+    api('/orders/preview', { method: 'POST', body: baseBody })
+      .then((p) => { setPreview(p); setError(''); })
+      .catch((e) => {
+        if (promoApplied && e.errors?.promoCode) {
+          setPromoError(e.errors.promoCode);
+          setPromoApplied('');
+        } else setError(e.message);
+      });
+  }, [car, accessoryIds, tradeInId, promoApplied]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toPay = preview?.toPay || 0;
   const downPayment = Math.round((toPay * downPct) / 100);
@@ -62,9 +77,10 @@ export default function Checkout() {
     setBusy(true);
     setError('');
     try {
-      const body = { ...baseBody, payment, comment, credit: payment === 'credit' ? { programId, downPayment, term } : null };
+      const body = { ...baseBody, payment, comment, consent, credit: payment === 'credit' ? { programId, downPayment, term } : null };
       const order = await api('/orders', { method: 'POST', body });
       celebrate(`Замовлення ${order.number} оформлено!`);
+      if (needConsent) setUser({ ...user, consentAt: new Date().toISOString() });
       unlock('order');
       navigate('/profile?tab=orders', { state: { notice: `Замовлення ${order.number} оформлено. Менеджер зв’яжеться з вами для підтвердження.` } });
     } catch (e) {
@@ -147,11 +163,20 @@ export default function Checkout() {
             <div className="font-semibold">{car.title} {car.year}</div>
             <div className="text-sm text-slate-500">{car.trim} · VIN {car.vin}</div>
           </div>
+          <div>
+            <div className="flex gap-2">
+              <input className="input py-2 font-mono uppercase" placeholder="Промокод" value={promo} onChange={(e) => { setPromo(e.target.value); setPromoError(''); }} />
+              <button type="button" className="btn-secondary py-2" onClick={() => { setPromoError(''); setPromoApplied(promo.trim().toUpperCase()); }}>OK</button>
+            </div>
+            {promoError && <div className="mt-1 text-xs text-rose-600">{promoError}</div>}
+            {preview?.promoCode && <div className="mt-1 text-xs font-medium text-emerald-700">🦝 Подарунок від Єнота додано до замовлення</div>}
+          </div>
           {preview && (
             <table className="table-base">
               <tbody>
                 <tr><td>Авто</td><td className="text-right">{formatUsd(preview.carPrice)}</td></tr>
-                <tr><td>Обладнання ({preview.accessories.length})</td><td className="text-right">{formatUsd(preview.accessoriesTotal)}</td></tr>
+                <tr><td>Обладнання ({preview.accessories.filter((a) => a.id !== 'gift-enot').length})</td><td className="text-right">{formatUsd(preview.accessoriesTotal)}</td></tr>
+                {preview.promoCode && <tr><td className="text-emerald-700">🎁 Килимки від Єнота</td><td className="text-right text-emerald-700"><s className="mr-1 text-slate-400">$90</s>$0</td></tr>}
                 {preview.tradeIn > 0 && <tr><td>Trade-in</td><td className="text-right text-emerald-600">−{formatUsd(preview.tradeIn)}</td></tr>}
                 <tr><td className="font-semibold">До сплати</td><td className="text-right text-lg font-bold">{formatUsd(preview.toPay)}</td></tr>
                 <tr><td colSpan={2} className="text-right text-xs text-slate-500">≈ {formatUah(preview.toPayUah)}</td></tr>
@@ -165,7 +190,8 @@ export default function Checkout() {
             </table>
           )}
           <Alert>{error}</Alert>
-          <button type="button" className="btn-primary w-full py-3" disabled={busy || (payment === 'credit' && !credit?.eligible)} onClick={submit}>
+          {needConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}
+          <button type="button" className="btn-primary w-full py-3" disabled={busy || (payment === 'credit' && !credit?.eligible) || (needConsent && !consent)} onClick={submit}>
             {busy ? 'Оформлення…' : 'Підтвердити замовлення'}
           </button>
           <p className="text-xs text-slate-500">Після підтвердження менеджером авто резервується за вами на кілька днів.</p>
