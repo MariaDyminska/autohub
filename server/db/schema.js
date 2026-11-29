@@ -62,6 +62,9 @@ export const TABLES = [
       ['telegramUsername', 'TEXT'],
       ['telegramLinkCode', 'TEXT UNIQUE'],
       ['telegramLinkExpires', 'TIMESTAMPTZ'],
+      // згода на обробку персональних даних (Закон України «Про захист персональних даних», ст. 11)
+      ['consentAt', 'TIMESTAMPTZ'],
+      ['consentVersion', 'TEXT'],
       ['createdAt', 'TIMESTAMPTZ NOT NULL DEFAULT now()'],
       ['updatedAt', 'TIMESTAMPTZ NOT NULL DEFAULT now()'],
     ],
@@ -242,6 +245,28 @@ export function schemaSql(dialect = 'postgres') {
   });
   parts.push(`CREATE TABLE IF NOT EXISTS settings (\n  key TEXT PRIMARY KEY,\n  value ${json} NOT NULL\n);`);
   return parts.join('\n\n');
+}
+
+/**
+ * Міграція вже створеної бази: додає колонки, яких у таблицях ще немає
+ * (CREATE TABLE IF NOT EXISTS не змінює існуючу таблицю). Додаються лише колонки,
+ * що можуть бути порожніми (без NOT NULL / PRIMARY KEY / UNIQUE).
+ * existing — { таблиця: Set(колонок) } для SQLite; для PostgreSQL — ADD COLUMN IF NOT EXISTS.
+ */
+export function migrationSql(dialect, existing = null) {
+  const out = [];
+  for (const t of TABLES) {
+    for (const [field, type] of t.columns) {
+      if (/NOT NULL|PRIMARY KEY|UNIQUE|REFERENCES/.test(type)) continue;
+      const col = column(field);
+      if (dialect === 'sqlite') {
+        if (existing?.[t.name] && !existing[t.name].has(col)) out.push(`ALTER TABLE ${t.name} ADD COLUMN ${col} ${typeFor(type, dialect)}`);
+      } else {
+        out.push(`ALTER TABLE ${t.name} ADD COLUMN IF NOT EXISTS ${col} ${type}`);
+      }
+    }
+  }
+  return out;
 }
 
 export const tableFor = (collection) => TABLES.find((t) => t.collection === collection);

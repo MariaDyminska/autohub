@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import { MODELS, TABLES, column, dependentsOf, fromRow, schemaSql, selectSql, tableFor, toRow, upsertSql, insertManySql } from './schema.js';
+import { MODELS, TABLES, column, dependentsOf, fromRow, migrationSql, schemaSql, selectSql, tableFor, toRow, upsertSql, insertManySql } from './schema.js';
 
 /**
  * Шар зберігання даних AutoHub.
@@ -164,6 +164,7 @@ class SqlBackend {
     if (this.dialect === 'sqlite') return this.initSqlite();
     this.conn = await connectPostgres(this.url);
     await this.conn.exec(schemaSql(this.dialect));
+    for (const sql of migrationSql(this.dialect)) await this.conn.exec(sql);
     return this.loadAll((sql) => Promise.resolve(this.conn.query(sql)).then((r) => r.rows));
   }
 
@@ -172,6 +173,8 @@ class SqlBackend {
     if (this.conn) this.conn.close();
     this.conn = connectSqlite(this.file, this.DatabaseSync);
     this.conn.exec(schemaSql('sqlite'));
+    const existing = Object.fromEntries(TABLES.map((t) => [t.name, new Set(this.conn.query(`PRAGMA table_info(${t.name})`).rows.map((r) => r.name))]));
+    for (const sql of migrationSql('sqlite', existing)) this.conn.exec(sql);
     this.loadAllSync((sql) => this.conn.query(sql).rows);
   }
 

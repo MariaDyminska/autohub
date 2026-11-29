@@ -1,6 +1,4 @@
--- Реляційна схема бази даних AutoHub (PostgreSQL).
--- Створюється автоматично під час першого запуску сервера (server/db/schema.js).
--- Для SQLite типи зводяться до TEXT / INTEGER / REAL, ключі й обмеження ті самі.
+-- Схема бази даних AutoHub (PostgreSQL). Згенеровано з server/db/schema.js
 
 CREATE TABLE IF NOT EXISTS brands (
   id TEXT PRIMARY KEY,
@@ -40,6 +38,8 @@ CREATE TABLE IF NOT EXISTS users (
   telegram_username TEXT,
   telegram_link_code TEXT UNIQUE,
   telegram_link_expires TIMESTAMPTZ,
+  consent_at TIMESTAMPTZ,
+  consent_version TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   extra JSONB NOT NULL DEFAULT '{}'
