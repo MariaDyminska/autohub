@@ -106,3 +106,17 @@ test('politeFetch повторює запит після 429', async () => {
   assert.equal(res.status, 200);
   assert.equal(calls, 3);
 });
+
+test('демо-база: усі VIN коректні; fix-vins виправляє зіпсовані', async () => {
+  const { checkVin } = await import('../server/services/vin.js');
+  const { fixVins } = await import('../server/db/fixVins.js');
+  const { db: shared } = await import('../server/db/store.js');
+  const { seedDatabase } = await import('../server/db/seed.js');
+  seedDatabase();
+  assert.ok(shared.cars.all().every((c) => checkVin(c.vin, c.year).ok));
+  const car = shared.cars.all()[0];
+  shared.cars.update(car.id, { vin: 'WVWZZZ1KZ6W000001' });
+  assert.equal(fixVins(), 1);
+  assert.equal(checkVin(shared.cars.getById(car.id).vin, car.year).ok, true);
+  assert.equal(new Set(shared.cars.all().map((c) => c.vin)).size, shared.cars.all().length);
+});
