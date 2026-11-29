@@ -79,6 +79,7 @@ export default function CarDetails() {
               </div>
             )}
             {car.description && <p className="mt-5 text-sm leading-relaxed text-slate-700">{car.description}</p>}
+            {car.vinCheck && <VinCheck check={car.vinCheck} />}
           </div>
           {car.status === 'available' && (
             <div className="card p-6">
@@ -126,6 +127,28 @@ export default function CarDetails() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Результат перевірки VIN (ISO 3779): формат, контрольна цифра, рік, виробник. */
+function VinCheck({ check }) {
+  const rows = [
+    [check.format, 'Формат: 17 символів без I, O, Q'],
+    [check.checkDigit, check.checkDigit ? 'Контрольна цифра (9-й символ) збігається' : `Контрольна цифра не збігається (очікується «${check.expectedCheckDigit}»; частина європейських виробників її не використовує)`],
+    [check.yearMatch, 'Код модельного року (10-й символ) відповідає року в оголошенні'],
+  ];
+  return (
+    <div className={`mt-5 rounded-lg border p-4 ${check.ok ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+      <div className={`font-semibold ${check.ok ? 'text-emerald-800' : 'text-amber-800'}`}>
+        {check.ok ? '✓ VIN перевірено' : 'VIN потребує уточнення'} <span className="ml-1 font-mono text-sm font-normal">{check.vin}</span>
+      </div>
+      <ul className="mt-2 space-y-1 text-sm">
+        {rows.map(([ok, text]) => (
+          <li key={text} className={ok ? 'text-emerald-800' : 'text-amber-800'}>{ok ? '✓' : '✕'} {text}</li>
+        ))}
+        {(check.manufacturer || check.region) && <li className="text-slate-600">Виробник за WMI: {check.manufacturer || 'невідомий код'}{check.region ? `, регіон: ${check.region}` : ''}</li>}
+      </ul>
     </div>
   );
 }
