@@ -17,6 +17,7 @@ import telegramRoutes from './routes/telegram.js';
 import { TelegramBot, setBot, startReminders } from './services/telegram.js';
 import { HttpError } from './utils/http.js';
 import { startPhotoLoader } from './services/photos.js';
+import { fixVins } from './db/fixVins.js';
 import { fileURLToPath } from 'node:url';
 
 export function createApp() {
@@ -63,6 +64,13 @@ if (isMain) {
     seedDatabase();
     await db.flush();
     console.log('Створено демонстраційні дані');
+  }
+  // одноразове оновлення: VIN демо-авто з попередніх версій отримують код року й контрольну цифру (ISO 3779)
+  if (!db.settings.get().vinChecksumFixed) {
+    const fixed = fixVins();
+    db.settings.set({ ...db.settings.get(), vinChecksumFixed: true });
+    await db.flush();
+    if (fixed) console.log(`VIN оновлено за ISO 3779: ${fixed}`);
   }
   startPhotoLoader();
   if (config.telegramToken) {
