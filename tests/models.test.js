@@ -190,3 +190,16 @@ test('фото моделі: назва статті Вікіпедії для �
   assert.equal(wikiTitle('Mazda', { name: 'Mazda 3' }), 'Mazda3');
   assert.equal(wikiTitle('Skoda', { name: 'Octavia', wiki: 'Škoda_Octavia' }), 'Škoda_Octavia');
 });
+
+test('VIN: контрольна цифра й код року за ISO 3779', async () => {
+  const { checkVin, vinCheckDigit, withCheckDigit, yearCode } = await import('../server/services/vin.js');
+  assert.equal(vinCheckDigit('1M8GDM9AXKP042788'), 'X'); // приклад зі стандарту 49 CFR 565
+  assert.equal(checkVin('1M8GDM9AXKP042788').ok, true);
+  assert.equal(checkVin('1M8GDM9A1KP042788').checkDigit, false); // змінена контрольна цифра
+  assert.equal(checkVin('1M8GDM9AXKP04278O').format, false); // літера O заборонена
+  assert.equal(yearCode(2010), 'A');
+  assert.equal(yearCode(2026), 'T');
+  const vin = withCheckDigit('WBA00000000000001', 2021);
+  assert.deepEqual([checkVin(vin, 2021).ok, checkVin(vin, 2019).yearMatch], [true, false]);
+  assert.equal(checkVin(vin).manufacturer, 'BMW (Німеччина)');
+});
