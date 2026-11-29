@@ -29,7 +29,7 @@ function greeting() {
   const h = new Date().getHours();
   if (h < 5) return ['Доброї ночі!', 'Я теж не сплю — шукаймо авто разом.'];
   if (h < 12) return ['Доброго ранку!', 'Кава вже є, тепер підберемо авто.'];
-  if (h < 18) return ['Доброго дня!', 'Я Гайка, механік AutoHub. Напиши, що шукаєш, — знайду.'];
+  if (h < 18) return ['Доброго дня!', 'Я Єнот, механік AutoHub. Напиши, що шукаєш, — знайду.'];
   return ['Доброго вечора!', 'Саме час спокійно погортати каталог.'];
 }
 
@@ -87,8 +87,8 @@ function SearchPanel({ stats }) {
       </div>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) navigate(`/catalog?${toQuery({ text: text.trim() })}`); }}>
         <div className="relative flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold uppercase tracking-wide text-brand-600">AI</span>
-          <input className="input pl-10" value={text} onChange={(e) => setText(e.target.value)} placeholder="Або напишіть своїми словами: «сімейний кросовер до 40 тисяч, автомат»" />
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input className="input pl-9" aria-label="Розумний пошук" value={text} onChange={(e) => setText(e.target.value)} placeholder="Розумний пошук своїми словами: «сімейний кросовер до 40 тисяч, автомат»" />
         </div>
         <button type="submit" className="btn-secondary">Знайти</button>
       </form>
