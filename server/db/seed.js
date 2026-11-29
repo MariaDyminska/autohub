@@ -8,6 +8,7 @@ import { calculateCredit } from '../services/credit.js';
 import { orderTotals } from '../services/orders.js';
 import { daySlots, isWorkingDay, toDateKey } from '../services/testDrive.js';
 import { fileURLToPath } from 'node:url';
+import { withCheckDigit } from '../services/vin.js';
 
 /** Детермінований генератор псевдовипадкових чисел — демо-дані завжди однакові. */
 function mulberry32(seed) {
@@ -87,10 +88,17 @@ function pick(rand, arr) {
   return arr[Math.floor(rand() * arr.length)];
 }
 
-function makeVin(rand, country) {
-  let s = country === 'Японія' ? 'JT' : country === 'США' ? '1F' : country === 'Південна Корея' ? 'KN' : 'WV';
+/** WMI (код виробника, перші 3 символи VIN) для марок демо-бази. */
+export const BRAND_WMI = {
+  Toyota: 'JTD', Volkswagen: 'WVW', Skoda: 'TMB', Renault: 'VF1', BMW: 'WBA', 'Mercedes-Benz': 'WDD',
+  Hyundai: 'KMH', Kia: 'KNA', Ford: 'WF0', Nissan: 'SJN', Mazda: 'JMZ',
+};
+
+/** Коректний VIN: WMI марки + випадкові символи + код модельного року + контрольна цифра. */
+function makeVin(rand, brandName, year) {
+  let s = BRAND_WMI[brandName] || 'WVW';
   while (s.length < 17) s += VIN_CHARS[Math.floor(rand() * VIN_CHARS.length)];
-  return s;
+  return withCheckDigit(s, year);
 }
 
 export function seedDatabase() {
@@ -141,6 +149,8 @@ export function seedDatabase() {
     role,
     blocked: false,
     passwordHash: hash(pass),
+    consentAt: daysAgo(ago),
+    consentVersion: '2026-11',
     createdAt: daysAgo(ago),
     updatedAt: daysAgo(ago),
   }));
@@ -162,9 +172,9 @@ export function seedDatabase() {
   const year = now.getFullYear();
   const cars = [];
   const vins = new Set();
-  const uniqueVin = (country) => {
+  const uniqueVin = (brandName, carYear) => {
     let vin;
-    do vin = makeVin(rand, country);
+    do vin = makeVin(rand, brandName, carYear);
     while (vins.has(vin));
     vins.add(vin);
     return vin;
@@ -200,7 +210,7 @@ export function seedDatabase() {
     const car = {
       id: crypto.randomUUID(),
       ...base,
-      vin: uniqueVin(brand.country),
+      vin: uniqueVin(brand.name, carYear),
       price,
       description: pick(rand, isNew ? DESCRIPTIONS_NEW : DESCRIPTIONS_USED),
       status: 'available',
