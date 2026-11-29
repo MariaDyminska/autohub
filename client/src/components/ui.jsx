@@ -16,7 +16,7 @@ export function Field({ label, error, hint, children, className = '' }) {
 export function Spinner({ label = 'Завантаження…' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-1 py-12 text-sm text-slate-500" role="status">
-      <Mascot mood="work" size={56} title="Гайка працює" />
+      <Mascot mood="work" size={56} title="Єнот працює" />
       {label}
     </div>
   );

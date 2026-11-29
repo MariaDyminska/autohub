@@ -33,7 +33,7 @@ export default function Favorites() {
         </div>
       ) : (
         <div className="mt-8">
-          <EmptyState mood="happy" title="Гараж поки порожній" text="Тицни сердечко на картці авто — і Гайка поставить його сюди, щоб не загубилося." action={<Link to="/catalog" className="btn-primary">До каталогу</Link>} />
+          <EmptyState mood="happy" title="Гараж поки порожній" text="Тицни сердечко на картці авто — і Єнот поставить його сюди, щоб не загубилося." action={<Link to="/catalog" className="btn-primary">До каталогу</Link>} />
         </div>
       )}
     </div>

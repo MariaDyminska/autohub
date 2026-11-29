@@ -32,7 +32,7 @@ export function StickerToast() {
 
 const CONFETTI_COLORS = ['#9f1239', '#f43f5e', '#fde68a', '#34d399', '#60a5fa', '#a78bfa'];
 
-/** Конфеті та радісна Гайка (після оформлення замовлення). */
+/** Конфеті та радісний Єнот (після оформлення замовлення). */
 export function Celebration() {
   const [text, setText] = useState('');
   useEffect(() => {
@@ -63,7 +63,7 @@ export function Celebration() {
   );
 }
 
-/** Пасхалка: 5 кліків по логотипу — Гайка проїжджає екраном на своєму авто. */
+/** Пасхалка: 5 кліків по логотипу — Єнот проїжджає екраном на своєму авто. */
 export function EasterEgg() {
   const [run, setRun] = useState(0);
   useEffect(() => {
@@ -94,7 +94,7 @@ export function EasterEgg() {
   );
 }
 
-/** Помилка в компоненті — замість білої сторінки Гайка з кнопкою «Оновити». */
+/** Помилка в компоненті — замість білої сторінки Єнот з кнопкою «Оновити». */
 export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -115,7 +115,7 @@ export class ErrorBoundary extends Component {
       <div className="container-page flex flex-col items-center py-16 text-center">
         <Mascot mood="oops" size={130} />
         <h1 className="mt-4 text-2xl font-bold">Ой, щось зламалося</h1>
-        <p className="mt-2 max-w-md text-slate-600">Гайка вже лізе під капот. Спробуйте оновити сторінку — зазвичай це допомагає.</p>
+        <p className="mt-2 max-w-md text-slate-600">Єнот уже лізе під капот. Спробуйте оновити сторінку — зазвичай це допомагає.</p>
         <div className="mt-5 flex gap-2">
           <button type="button" className="btn-primary" onClick={() => window.location.reload()}>Оновити сторінку</button>
           <a href="/" className="btn-secondary">На головну</a>

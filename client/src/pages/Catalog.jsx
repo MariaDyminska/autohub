@@ -128,7 +128,7 @@ export default function Catalog() {
             ))}
           </div>
           {!data ? <Spinner /> : data.items.length === 0 ? (
-            <EmptyState title="Таких авто поки немає" text="Гайка перерила весь склад. Спробуйте прибрати один із фільтрів або написати запит інакше." action={<button type="button" className="btn-secondary" onClick={() => setParams({})}>Скинути фільтри</button>} />
+            <EmptyState title="Таких авто поки немає" text="Єнот перерив весь склад. Спробуйте прибрати один із фільтрів або написати запит інакше." action={<button type="button" className="btn-secondary" onClick={() => setParams({})}>Скинути фільтри</button>} />
           ) : (
             <>
               <div className="space-y-3">

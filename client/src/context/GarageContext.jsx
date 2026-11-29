@@ -32,7 +32,7 @@ export function GarageProvider({ children }) {
 
   useEffect(() => { writeList('autohub_favorites', favorites); }, [favorites]);
   useEffect(() => { writeList('autohub_compare', compare); }, [compare]);
-  // наліпки Гайки
+  // наліпки Єнота
   useEffect(() => {
     if (favorites.length >= 1) unlock('first-fav');
     if (favorites.length >= 5) unlock('garage-5');

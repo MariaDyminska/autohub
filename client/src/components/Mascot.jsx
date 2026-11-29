@@ -1,5 +1,5 @@
 /**
- * Гайка — єнот-механік, маскот AutoHub.
+ * Єнот — механік, маскот AutoHub.
  * Один SVG-компонент із настроями (mood):
  *   happy — звичайний; party — радіє (замовлення, досягнення); sad — нічого не знайдено;
  *   oops — помилка; sleep — спить; work — з гайковим ключем (завантаження).
@@ -48,7 +48,7 @@ function Mouth({ mood }) {
   return <path d="M62 111 Q70 118 78 111" {...stroke} />;
 }
 
-export default function Mascot({ mood = 'happy', size = 120, className = '', title = 'Гайка — єнот-механік AutoHub', animate = true }) {
+export default function Mascot({ mood = 'happy', size = 120, className = '', title = 'Єнот — механік AutoHub', animate = true }) {
   const motion = animate ? (mood === 'party' ? 'mascot-jump' : mood === 'sleep' ? 'mascot-breathe' : 'mascot-bob') : '';
   return (
     <svg viewBox="0 0 140 182" width={size} height={size * 1.3} className={`mascot ${motion} ${className}`} role="img" aria-label={title}>
@@ -132,7 +132,7 @@ export default function Mascot({ mood = 'happy', size = 120, className = '', tit
   );
 }
 
-/** Гайка з реплікою в «бульбашці». */
+/** Єнот з реплікою в «бульбашці». */
 export function MascotSay({ mood = 'happy', size = 90, children, className = '' }) {
   return (
     <div className={`flex items-end gap-3 ${className}`}>

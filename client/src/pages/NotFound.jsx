@@ -7,7 +7,7 @@ export default function NotFound() {
       <EmptyState
         mood="oops"
         title="Ця сторінка поїхала на СТО"
-        text="Гайка пошукала під капотом, але такої сторінки немає. Можливо, посилання застаріло."
+        text="Єнот пошукав під капотом, але такої сторінки немає. Можливо, посилання застаріло."
         action={<Link to="/" className="btn-primary">На головну</Link>}
       />
     </div>
