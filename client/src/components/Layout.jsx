@@ -1,16 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useGarage } from '../context/GarageContext.jsx';
 import { CompareBar, HeartIcon } from './GarageButtons.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import Mascot from './Mascot.jsx';
+import { Celebration, EasterEgg, ErrorBoundary, StickerToast } from './MascotFun.jsx';
+import { unlock } from '../utils/stickers.js';
 
 const navCls = ({ isActive }) =>
   `relative px-3 py-2 text-[15px] font-medium transition lg:py-5 ${isActive ? 'text-white lg:after:absolute lg:after:inset-x-3 lg:after:bottom-0 lg:after:h-[3px] lg:after:rounded-t lg:after:bg-brand-500' : 'text-white/75 hover:text-white'}`;
 
 export function Logo({ light = false }) {
+  // пасхалка: 5 швидких кліків по логотипу
+  const clicks = useRef([]);
+  const onClick = () => {
+    const now = Date.now();
+    clicks.current = [...clicks.current.filter((t) => now - t < 2000), now];
+    if (clicks.current.length >= 5) {
+      clicks.current = [];
+      window.dispatchEvent(new Event('autohub:easter'));
+    }
+  };
   return (
-    <Link to="/" className={`flex items-center gap-2 font-bold ${light ? 'text-white' : 'text-slate-900'}`}>
+    <Link to="/" onClick={onClick} className={`flex items-center gap-2 font-bold ${light ? 'text-white' : 'text-slate-900'}`}>
       <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white">
         <svg viewBox="0 0 32 32" className="h-6 w-6" fill="currentColor" aria-hidden="true">
           <path d="M5 19l2.2-5.2A2 2 0 0 1 9 12.6h14a2 2 0 0 1 1.8 1.2L27 19v4h-2.5a2 2 0 0 1-4 0h-9a2 2 0 0 1-4 0H5z" />
@@ -98,6 +111,9 @@ function Footer() {
         <div>
           <Logo />
           <p className="mt-3">Автосалон нових і вживаних авто. м. Львів, вул. Городоцька, 300. Пн–Сб 9:00–18:00.</p>
+          <Link to="/stickers" className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 py-1 pl-1 pr-3 text-slate-600 hover:border-brand-300 hover:text-brand-700">
+            <Mascot size={30} animate={false} /> Наліпки Гайки
+          </Link>
         </div>
         <div>
           <div className="font-semibold text-slate-700">Сервіси</div>
@@ -119,14 +135,24 @@ function Footer() {
 }
 
 export default function Layout() {
+  const location = useLocation();
+  useEffect(() => {
+    const h = new Date().getHours();
+    if (h < 5) unlock('night-owl');
+  }, []);
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1">
-        <Outlet />
+        <ErrorBoundary key={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <Footer />
       <CompareBar />
+      <StickerToast />
+      <Celebration />
+      <EasterEgg />
     </div>
   );
 }
