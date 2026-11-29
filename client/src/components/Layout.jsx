@@ -6,7 +6,8 @@ import { CompareBar, HeartIcon } from './GarageButtons.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import Mascot from './Mascot.jsx';
 import { Celebration, EasterEgg, ErrorBoundary, StickerToast } from './MascotFun.jsx';
-import { unlock } from '../utils/stickers.js';
+import StorageBanner from './StorageBanner.jsx';
+import { applyGold, unlock } from '../utils/stickers.js';
 
 const navCls = ({ isActive }) =>
   `relative px-3 py-2 text-[15px] font-medium transition lg:py-5 ${isActive ? 'text-white lg:after:absolute lg:after:inset-x-3 lg:after:bottom-0 lg:after:h-[3px] lg:after:rounded-t lg:after:bg-brand-500' : 'text-white/75 hover:text-white'}`;
@@ -112,7 +113,7 @@ function Footer() {
           <Logo />
           <p className="mt-3">Автосалон нових і вживаних авто. м. Львів, вул. Городоцька, 300. Пн–Сб 9:00–18:00.</p>
           <Link to="/stickers" className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 py-1 pl-1 pr-3 text-slate-600 hover:border-brand-300 hover:text-brand-700">
-            <Mascot size={30} animate={false} /> Наліпки Гайки
+            <Mascot size={30} animate={false} /> Наліпки Єнота
           </Link>
         </div>
         <div>
@@ -128,6 +129,7 @@ function Footer() {
         <div>
           <div className="font-semibold text-slate-700">Про систему</div>
           <p className="mt-2">Курсова робота з дисципліни «Веб-технології та веб-дизайн», НУ «Львівська політехніка», {new Date().getFullYear()}.</p>
+          <p className="mt-2"><Link to="/privacy" className="hover:text-slate-900">Політика конфіденційності</Link> · <a href="https://github.com/MariaDyminska/autohub" target="_blank" rel="noreferrer" className="hover:text-slate-900">Код на GitHub</a></p>
         </div>
       </div>
     </footer>
@@ -139,6 +141,7 @@ export default function Layout() {
   useEffect(() => {
     const h = new Date().getHours();
     if (h < 5) unlock('night-owl');
+    applyGold();
   }, []);
   return (
     <div className="flex min-h-screen flex-col">
@@ -153,6 +156,7 @@ export default function Layout() {
       <StickerToast />
       <Celebration />
       <EasterEgg />
+      <StorageBanner />
     </div>
   );
 }
