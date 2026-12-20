@@ -253,7 +253,8 @@ export function rateImage(image, car, { bodies = [car.bodyType], adapt = false }
   if (year) score += Math.abs(year - car.year) <= 1 ? 4 : 2;
   else score -= 2;
   if (body) score += 1;
-  if (/(^|[^a-z])(front|vorne|avant|fl|3\/4|frontansicht)([^a-z]|$)/.test(t)) score += 1;
+  // вид спереду — сильна перевага: вид ззаду не завжди позначений у назві файлу
+  if (/(^|[^a-z])(front|vorne|avant|fl|3\/4|frontansicht|frontal|frontview|vista frontal|przód)([^a-z]|$)/.test(t)) score += 3;
   return score;
 }
 
@@ -339,9 +340,23 @@ function matchYear(car, photoY, brand, model, nowYear) {
 const YEAR_SPAN = 12; // фото не старші за 12 років
 const COLOR_QUERIES = ['white', 'black', 'silver', 'grey', 'blue', 'red', 'gray', 'green', 'beige', 'weiß', 'schwarz', 'rot', 'blau', 'silber', 'grau'];
 
+/** Фото, які менеджер вказав сам (не з Wikimedia), автоматичний підбір не змінює. */
+export function hasOwnPhotos(car) {
+  return (car.photos || []).some((p) => p?.url && !/^https:\/\/upload\.wikimedia\.org\//.test(p.url));
+}
+
+/** Оголошення, яким ще треба підібрати фото за поточними правилами (PHOTOS_VERSION). */
+export function needsPhotos(car) {
+  return car.photosVersion !== PHOTOS_VERSION && !hasOwnPhotos(car);
+}
+
 export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = null, exclude = [], force = false, adapt = !only } = {}) {
   const brands = db.brands.all();
-  const targets = db.cars.all().filter((c) => (only ? only.includes(c.id) : force || (!c.photos?.length && c.photosVersion !== PHOTOS_VERSION)));
+  // спершу найновіші оголошення (вони на головній), щоб головна оновилася першою;
+  // кожне авто позначається версією правил, тож після перезапуску підбір продовжується з місця зупинки
+  const targets = db.cars.all()
+    .filter((c) => (only ? only.includes(c.id) : force ? !hasOwnPhotos(c) : needsPhotos(c)))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   if (!targets.length) return 0;
 
   // фото, вже зайняті іншими оголошеннями (головні фото не повторюємо)
@@ -456,7 +471,7 @@ export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = nu
 
 /** Скільки оголошень і моделей ще без фото. */
 export function missingPhotos() {
-  const cars = db.cars.all().filter((c) => !c.photos?.length && c.photosVersion !== PHOTOS_VERSION).length;
+  const cars = db.cars.all().filter(needsPhotos).length;
   const models = db.brands.all().reduce((n, b) => n + b.models.filter((m) => !m.photoUrl).length, 0);
   return { cars, models };
 }
@@ -465,22 +480,15 @@ export function missingPhotos() {
  * Фонове завантаження фото: перший прохід одразу, потім догрузка тих, що не вдалися
  * (наприклад, через 429), кожні 3 хвилини, поки всі не матимуть фото (не більше 10 спроб).
  */
-export function startPhotoLoader({ interval = 3 * 60 * 1000, maxRounds = 10 } = {}) {
+export function startPhotoLoader({ interval = 2 * 60 * 1000, maxRounds = 30 } = {}) {
   let round = 0;
   const pass = async () => {
     round += 1;
     try {
+      // оголошення з фото за старими правилами (або без фото) переглядаються за поточними;
+      // моделі, для яких Wikimedia не відповіла, підхоплює наступний прохід
+      await resolveCarPhotos();
       await resolveModelPhotos();
-      // база з попередньої версії: один раз переглянути фото всіх авто за новими правилами
-      const settings = db.settings.get();
-      if (settings.photosVersion !== PHOTOS_VERSION && db.cars.all().some((c) => c.photos?.length)) {
-        console.log('Оновлюю фото оголошень: колір, кузов і покоління мають відповідати опису');
-        const n = await resolveCarPhotos({ force: true });
-        if (n) db.settings.set({ ...db.settings.get(), photosVersion: PHOTOS_VERSION });
-      } else {
-        await resolveCarPhotos();
-        if (settings.photosVersion !== PHOTOS_VERSION) db.settings.set({ ...db.settings.get(), photosVersion: PHOTOS_VERSION });
-      }
     } catch (err) {
       console.warn('Фото не завантажено:', err.message);
     }
