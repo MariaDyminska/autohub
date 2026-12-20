@@ -76,15 +76,8 @@ test('кожне оголошення отримує власне головне
     assert.ok(c.photos.every((p) => p.title.includes(` ${EN[c.color]} `)), `${c.color}: ${c.photos.map((p) => p.title).join(' | ')}`);
     assert.ok(c.photos.every((p) => Math.abs(photoYear(p.title) - c.year) <= 3), `${c.year}: ${c.photos.map((p) => p.title).join(' | ')}`);
   }
-  // вільні авто будуються навколо фото: рік на головному фото = рік оголошення, VIN узгоджено з роком
-  const { checkVin } = await import('../server/services/vin.js');
-  for (const c of cars.filter((x) => x.status === 'available' && !db.orders.findOne((o) => o.carId === x.id))) {
-    assert.equal(photoYear(c.photos[0].title), c.year, c.photos[0].title);
-    assert.ok(checkVin(c.vin, c.year).ok, c.vin);
-    if (c.isNew) assert.ok(c.year >= new Date().getFullYear() - 1);
-  }
   // запити: основний на модель і, за потреби, окремі за кольорами
-  assert.ok(requests.length <= 36 * 26, `запитів: ${requests.length}`);
+  assert.ok(requests.length <= 36 * 16, `запитів: ${requests.length}`);
   // «Інші фото»: нове головне фото відрізняється від попереднього
   const car = cars[0];
   const before = car.photos.map((p) => p.url);
