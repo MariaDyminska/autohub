@@ -1,4 +1,7 @@
 import { db } from '../db/store.js';
+import { evaluateVehicle } from './valuation.js';
+import { getSettings } from './catalog.js';
+import { normalizeVin, withCheckDigit } from './vin.js';
 
 /**
  * Фото моделей авто.
@@ -13,8 +16,9 @@ import { db } from '../db/store.js';
 const API = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
 // Wikimedia вимагає User-Agent з назвою застосунку і контактом
 const HEADERS = {
-  'User-Agent': 'AutoHubCoursework/1.0 (https://github.com/; student coursework project) node-fetch',
-  'Api-User-Agent': 'AutoHubCoursework/1.0 (student coursework project)',
+  // за правилами Wikimedia (User-Agent policy) — назва застосунку й контакт; без нього запити з хмарних серверів відхиляються
+  'User-Agent': 'AutoHub/1.0 (https://github.com/MariaDyminska/autohub; student coursework)',
+  'Api-User-Agent': 'AutoHub/1.0 (https://github.com/MariaDyminska/autohub; student coursework)',
   Accept: 'application/json',
 };
 
@@ -250,7 +254,8 @@ export function rateImage(image, car, { bodies = [car.bodyType], adapt = false }
   if (year) score += Math.abs(year - car.year) <= 1 ? 4 : 2;
   else score -= 2;
   if (body) score += 1;
-  if (/(^|[^a-z])(front|vorne|avant|fl|3\/4|frontansicht)([^a-z]|$)/.test(t)) score += 1;
+  // вид спереду — сильна перевага: вид ззаду не завжди позначений у назві файлу
+  if (/(^|[^a-z])(front|vorne|avant|fl|3\/4|frontansicht|frontal|frontview|vista frontal|przód)([^a-z]|$)/.test(t)) score += 3;
   return score;
 }
 
@@ -302,13 +307,57 @@ export async function searchCommons(query, { fetchImpl = globalThis.fetch, limit
  * не повторюється серед оголошень, тож однакові моделі мають різні фото.
  * options.only — лише вказані авто; options.exclude — посилання, які не можна брати (кнопка «Інші фото»).
  */
-export const PHOTOS_VERSION = 3;
+export const PHOTOS_VERSION = 4;
+
+/**
+ * Демо-дані: рік оголошення = рік авто на фото. Разом із роком узгоджуються
+ * «нове / з пробігом», пробіг, ціна (тією самою моделлю оцінки, що й у демо-даних)
+ * і VIN (код модельного року та контрольна цифра).
+ */
+function matchYear(car, photoY, brand, model, nowYear) {
+  if (!photoY || photoY === car.year) return {};
+  const patch = { year: photoY };
+  const canBeNew = photoY >= nowYear - 1;
+  if (car.isNew && !canBeNew) {
+    Object.assign(patch, { isNew: false, condition: 'good', owners: 1, accidents: 'none' });
+  }
+  const isNew = patch.isNew ?? car.isNew;
+  if (!isNew) {
+    patch.mileage = Math.max(5, Math.round((nowYear - photoY) * 15 + ((car.mileage || 0) % 7)));
+    const settings = getSettings();
+    const input = { ...car, ...patch, owners: patch.owners || car.owners || 1 };
+    const value = evaluateVehicle({ input, brand, model, settings }).value;
+    patch.price = Math.round((value * 1.06) / 50) * 50;
+    if (car.transmission === 'automatic' && car.isNew && !isNew) patch.transmission = 'automatic';
+  }
+  let vin = withCheckDigit(normalizeVin(car.vin), photoY);
+  for (let n = 0; n < 30 && db.cars.findOne((c) => c.id !== car.id && normalizeVin(c.vin) === vin); n += 1) {
+    vin = withCheckDigit(vin.slice(0, 16) + '0123456789ABCDEFGHJKLMNPRSTUVWXYZ'[n], photoY);
+  }
+  patch.vin = vin;
+  return patch;
+}
 // слова для додаткових пошуків за кольором (у назві файлу)
+const YEAR_SPAN = 12; // фото не старші за 12 років
 const COLOR_QUERIES = ['white', 'black', 'silver', 'grey', 'blue', 'red', 'gray', 'green', 'beige', 'weiß', 'schwarz', 'rot', 'blau', 'silber', 'grau'];
+
+/** Фото, які менеджер вказав сам (не з Wikimedia), автоматичний підбір не змінює. */
+export function hasOwnPhotos(car) {
+  return (car.photos || []).some((p) => p?.url && !/^https:\/\/upload\.wikimedia\.org\//.test(p.url));
+}
+
+/** Оголошення, яким ще треба підібрати фото за поточними правилами (PHOTOS_VERSION). */
+export function needsPhotos(car) {
+  return car.photosVersion !== PHOTOS_VERSION && !hasOwnPhotos(car);
+}
 
 export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = null, exclude = [], force = false, adapt = !only } = {}) {
   const brands = db.brands.all();
-  const targets = db.cars.all().filter((c) => (only ? only.includes(c.id) : force || (!c.photos?.length && c.photosVersion !== PHOTOS_VERSION)));
+  // спершу найновіші оголошення (вони на головній), щоб головна оновилася першою;
+  // кожне авто позначається версією правил, тож після перезапуску підбір продовжується з місця зупинки
+  const targets = db.cars.all()
+    .filter((c) => (only ? only.includes(c.id) : force ? !hasOwnPhotos(c) : needsPhotos(c)))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   if (!targets.length) return 0;
 
   // фото, вже зайняті іншими оголошеннями (головні фото не повторюємо)
@@ -343,11 +392,20 @@ export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = nu
       const add = (list) => { for (const img of list) if (!seen.has(img.url) && !excluded.has(img.url)) { seen.add(img.url); pool.push(img); } };
       add(await searchCommons(`intitle:"${name}"`, { fetchImpl, limit: 300 }));
       // фото, де колір є в назві файлу; якщо їх замало — шукаємо окремо за кольорами
-      const typical = { year: cars[0].year, bodyType: model.bodyType };
-      const colored = () => pool.filter((img) => photoColor(img.title) && rateImage(img, { ...typical, year: photoYear(img.title) || typical.year }, { bodies, adapt: true }) !== null).length;
+      // демо-оголошення будуються навколо фото: потрібні фото, де в назві є і рік, і колір
+      const nowYear = new Date().getFullYear();
+      const usable = () => pool.filter((img) => {
+        const y = photoYear(img.title);
+        return photoColor(img.title) && y && y >= nowYear - YEAR_SPAN && y <= nowYear
+          && rateImage(img, { year: y, bodyType: model.bodyType, color: photoColor(img.title) }, { bodies, adapt: true }) !== null;
+      }).length;
+      const need = adapt ? cars.length * 1.3 : 4;
       for (const word of COLOR_QUERIES) {
-        if (colored() >= cars.length * 1.5) break;
+        if (usable() >= need) break;
         add(await searchCommons(`intitle:"${name}" intitle:${word}`, { fetchImpl, limit: 60 }));
+      }
+      for (let y = nowYear; y >= nowYear - 8 && usable() < need; y -= 1) {
+        add(await searchCommons(`intitle:"${name}" intitle:${y}`, { fetchImpl, limit: 60 }));
       }
     } catch (err) {
       failures += 1;
@@ -355,15 +413,29 @@ export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = nu
       continue;
     }
 
+    const nowYear = new Date().getFullYear();
     cars.forEach((car, n) => {
+      const flexible = adapt && car.status === 'available' && !db.orders.findOne((o) => o.carId === car.id);
+      // демо-режим: рік оголошення підлаштовується під фото, тож рік фото порівнюємо з ним самим
       const ranked = pool
-        .map((img, i) => ({ img, score: rateImage(img, car, { bodies, adapt }) }))
+        .map((img) => {
+          const y = photoYear(img.title);
+          if (adapt) {
+            if (!y || !photoColor(img.title) || y < nowYear - YEAR_SPAN || y > nowYear) return { img, score: null };
+            // авто із замовленнями чи продані не змінюють рік і ціну — для них фото саме їхнього року
+            if (!flexible && Math.abs(y - car.year) > 1) return { img, score: null };
+            const s0 = rateImage(img, { ...car, year: y }, { bodies, adapt });
+            // перевага фото, ближчих за роком і кольором до поточного опису (менше змін)
+            return { img, score: s0 === null ? null : s0 - Math.abs(y - car.year) * 0.5 + (photoColor(img.title) === car.color ? 1 : 0) };
+          }
+          return { img, score: rateImage(img, car, { bodies, adapt }) };
+        })
         .filter((x) => x.score !== null)
         .map((x, i) => ({ ...x, score: x.score - i * 0.001 }))
         .sort((a, b) => b.score - a.score)
         .map((x) => x.img);
       // головне фото — лише ще не використане іншим оголошенням
-      const main = ranked.find((img) => !usedMain.has(img.url) && (!adapt || photoColor(img.title)));
+      const main = ranked.find((img) => !usedMain.has(img.url));
       if (!main) {
         // підходящого унікального фото немає — краще ілюстрація кузова, ніж чуже фото
         // (кнопка «Підібрати інші фото» в такому разі лишає поточні фото)
@@ -376,11 +448,12 @@ export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = nu
       const patch = { photosVersion: PHOTOS_VERSION };
       const color = photoColor(main.title);
       if (adapt && color && color !== car.color) patch.color = color;
+      if (flexible) Object.assign(patch, matchYear(car, photoYear(main.title), brand, model, nowYear));
       const body = photoBody(main.title);
       if (adapt && bodies.length > 1) patch.bodyType = body && bodies.includes(body) ? body : bodies[0];
       const final = { ...car, bodyType: car.bodyType || model.bodyType, ...patch };
       // галерея — лише фото того самого кольору, кузова й покоління
-      const mainYear = photoYear(main.title) || final.year;
+      const mainYear = final.year;
       const same = ranked.filter((img) => img.url !== main.url
         && photoColor(img.title) === final.color
         && (photoBody(img.title) || final.bodyType) === final.bodyType
@@ -399,7 +472,7 @@ export async function resolveCarPhotos({ fetchImpl = globalThis.fetch, only = nu
 
 /** Скільки оголошень і моделей ще без фото. */
 export function missingPhotos() {
-  const cars = db.cars.all().filter((c) => !c.photos?.length && c.photosVersion !== PHOTOS_VERSION).length;
+  const cars = db.cars.all().filter(needsPhotos).length;
   const models = db.brands.all().reduce((n, b) => n + b.models.filter((m) => !m.photoUrl).length, 0);
   return { cars, models };
 }
@@ -408,22 +481,15 @@ export function missingPhotos() {
  * Фонове завантаження фото: перший прохід одразу, потім догрузка тих, що не вдалися
  * (наприклад, через 429), кожні 3 хвилини, поки всі не матимуть фото (не більше 10 спроб).
  */
-export function startPhotoLoader({ interval = 3 * 60 * 1000, maxRounds = 10 } = {}) {
+export function startPhotoLoader({ interval = 2 * 60 * 1000, maxRounds = 30 } = {}) {
   let round = 0;
   const pass = async () => {
     round += 1;
     try {
+      // оголошення з фото за старими правилами (або без фото) переглядаються за поточними;
+      // моделі, для яких Wikimedia не відповіла, підхоплює наступний прохід
+      await resolveCarPhotos();
       await resolveModelPhotos();
-      // база з попередньої версії: один раз переглянути фото всіх авто за новими правилами
-      const settings = db.settings.get();
-      if (settings.photosVersion !== PHOTOS_VERSION && db.cars.all().some((c) => c.photos?.length)) {
-        console.log('Оновлюю фото оголошень: колір, кузов і покоління мають відповідати опису');
-        const n = await resolveCarPhotos({ force: true });
-        if (n) db.settings.set({ ...db.settings.get(), photosVersion: PHOTOS_VERSION });
-      } else {
-        await resolveCarPhotos();
-        if (settings.photosVersion !== PHOTOS_VERSION) db.settings.set({ ...db.settings.get(), photosVersion: PHOTOS_VERSION });
-      }
     } catch (err) {
       console.warn('Фото не завантажено:', err.message);
     }
