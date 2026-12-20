@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CarPhoto from './CarPhoto.jsx';
+import RetryImg from './RetryImg.jsx';
 
 /**
  * Галерея оголошення: велике фото + мініатюри (до 4 фото з Wikimedia Commons
@@ -22,13 +23,11 @@ export default function CarGallery({ car, children }) {
       <div className="relative">
         {current ? (
           <div className="h-80 overflow-hidden bg-slate-100">
-            <img
-              key={current.url}
+            <RetryImg
               src={current.url}
               alt={`${car.title} ${car.year} — фото ${current.i + 1}`}
-              referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
-              onError={() => setBroken((b) => ({ ...b, [current.i]: true }))}
+              onFail={() => setBroken((b) => ({ ...b, [current.i]: true }))}
             />
           </div>
         ) : (
@@ -56,7 +55,7 @@ export default function CarGallery({ car, children }) {
               className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-2 transition ${p === current ? 'ring-brand-500' : 'ring-transparent opacity-70 hover:opacity-100'}`}
               aria-label={`Фото ${p.i + 1}`}
             >
-              <img src={p.thumb || p.url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setBroken((b) => ({ ...b, [p.i]: true }))} />
+              <RetryImg src={p.thumb || p.url} alt="" loading="lazy" className="h-full w-full object-cover" onFail={() => setBroken((b) => ({ ...b, [p.i]: true }))} />
             </button>
           ))}
         </div>
