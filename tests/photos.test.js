@@ -120,3 +120,13 @@ test('демо-база: усі VIN коректні; fix-vins виправля�
   assert.equal(checkVin(shared.cars.getById(car.id).vin, car.year).ok, true);
   assert.equal(new Set(shared.cars.all().map((c) => c.vin)).size, shared.cars.all().length);
 });
+
+test('посилання Commons з ?utm_… виправляються', async () => {
+  const { cleanWikimediaUrl, commonsThumb } = await import('../server/services/photos.js');
+  const q = '?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original';
+  const orig = `https://upload.wikimedia.org/wikipedia/commons/a/a2/Moscow%2C_BMW_X5_blue.jpg${q}`;
+  assert.equal(commonsThumb(orig, 500), 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Moscow%2C_BMW_X5_blue.jpg/500px-Moscow%2C_BMW_X5_blue.jpg');
+  const broken = `https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/X5.jpg${q}/960px-X5.jpg${q}`;
+  assert.equal(cleanWikimediaUrl(broken), 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/X5.jpg/960px-X5.jpg');
+  assert.equal(cleanWikimediaUrl('https://example.com/a.jpg?x=1'), 'https://example.com/a.jpg?x=1', 'інші адреси не змінюються');
+});

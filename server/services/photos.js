@@ -189,8 +189,18 @@ export function scoreImage(image, car) {
  * Посилання на зменшену копію файлу Commons стандартної ширини (500, 960…).
  * Будуємо самі: API віддає готові мініатюри лише для перших 50 файлів запиту.
  */
+/**
+ * Прибирає з посилань на upload.wikimedia.org параметри запиту (?utm_source=… тощо).
+ * Commons API почав додавати їх до адрес файлів; якщо з такої адреси будувати мініатюру,
+ * «хвіст» потрапляє всередину шляху (…jpg?utm_…/960px-…) і фото не відкривається.
+ */
+export function cleanWikimediaUrl(url) {
+  const u = String(url || '');
+  return /^https:\/\/upload\.wikimedia\.org\//.test(u) ? u.replace(/\?[^/]*/g, '') : u;
+}
+
 export function commonsThumb(url, width) {
-  const m = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/([0-9a-f]\/[0-9a-f]{2})\/([^/]+)$/.exec(url || '');
+  const m = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons)\/([0-9a-f]\/[0-9a-f]{2})\/([^/]+)$/.exec(cleanWikimediaUrl(url));
   return m ? `${m[1]}/thumb/${m[2]}/${m[3]}/${width}px-${m[3]}` : '';
 }
 
@@ -211,8 +221,10 @@ export async function searchCommons(query, { fetchImpl = globalThis.fetch, limit
       .map((p) => ({ title: p.title.replace(/^File:/, ''), info: p.imageinfo?.[0] }))
       .filter(({ info }) => info && /jpe?g|png|webp/.test(info.mime || '') && info.width >= 1000 && info.width > info.height * 1.15)
       .map(({ title, info }) => {
-        const url = commonsThumb(info.url, 960) || info.thumburl || info.url;
-        const thumb = commonsThumb(info.url, 500) || (info.thumburl || info.url).replace(/\/960px-([^/]+)$/, '/500px-$1');
+        const original = cleanWikimediaUrl(info.url);
+        const ready = cleanWikimediaUrl(info.thumburl);
+        const url = commonsThumb(original, 960) || ready || original;
+        const thumb = commonsThumb(original, 500) || (ready || original).replace(/\/960px-([^/]+)$/, '/500px-$1');
         return { title, url, thumb, source: info.descriptionurl };
       });
   } finally {

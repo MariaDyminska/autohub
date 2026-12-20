@@ -2,7 +2,7 @@ import { db } from '../db/store.js';
 import { DEFAULT_SETTINGS } from './defaultSettings.js';
 import { evaluateVehicle, round } from './valuation.js';
 import { HttpError } from '../utils/http.js';
-import { wikiTitle } from './photos.js';
+import { wikiTitle, cleanWikimediaUrl } from './photos.js';
 import { checkVin } from './vin.js';
 
 export function getSettings() {
@@ -46,9 +46,10 @@ export function enrichCar(car) {
     modelName: model?.name || '—',
     bodyType: model?.bodyType || 'sedan',
     // власні фото оголошення мають пріоритет над фото моделі
-    photos: car.photos || [],
-    photoUrl: car.photos?.[0]?.url || model?.photoUrl || '',
-    photoThumb: car.photos?.[0]?.thumb || model?.photoThumb || model?.photoUrl || '',
+    // посилання, збережені з «хвостом» ?utm_…, виправляються під час видачі
+    photos: (car.photos || []).map((p) => ({ ...p, url: cleanWikimediaUrl(p.url), thumb: cleanWikimediaUrl(p.thumb) })),
+    photoUrl: cleanWikimediaUrl(car.photos?.[0]?.url || model?.photoUrl || ''),
+    photoThumb: cleanWikimediaUrl(car.photos?.[0]?.thumb || model?.photoThumb || model?.photoUrl || ''),
     photoSource: car.photos?.[0]?.source || model?.photoSource || '',
     wiki: model ? wikiTitle(brand?.name, model) : '',
     title: `${brand?.name || ''} ${model?.name || ''}`.trim(),
