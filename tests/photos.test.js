@@ -10,7 +10,7 @@ process.env.DATABASE_URL = '';
 process.env.SEED_CARS = '200';
 const { db } = await import('../server/db/store.js');
 const { seedDatabase } = await import('../server/db/seed.js');
-const { PHOTOS_VERSION, resolveCarPhotos, missingPhotos, hasOwnPhotos, scoreImage, searchCommons, photoColor, photoYear, photoBody, rateImage } = await import('../server/services/photos.js');
+const { resolveCarPhotos, scoreImage, searchCommons } = await import('../server/services/photos.js');
 const { enrichCar } = await import('../server/services/catalog.js');
 
 after(async () => {
@@ -70,21 +70,8 @@ test('кожне оголошення отримує власне головне
     assert.ok(c.photos.every((p) => !/interior/.test(p.url)));
     assert.equal(enrichCar(c).photoUrl, c.photos[0].url);
   }
-  // колір оголошення збігається з кольором на фото, галерея — того самого кольору
-  const EN = { Білий: 'white', Чорний: 'black', Червоний: 'red', Синій: 'blue', Сріблястий: 'silver', Сірий: 'grey' };
-  for (const c of cars) {
-    assert.ok(c.photos.every((p) => p.title.includes(` ${EN[c.color]} `)), `${c.color}: ${c.photos.map((p) => p.title).join(' | ')}`);
-    assert.ok(c.photos.every((p) => Math.abs(photoYear(p.title) - c.year) <= 3), `${c.year}: ${c.photos.map((p) => p.title).join(' | ')}`);
-  }
-  // вільні авто будуються навколо фото: рік на головному фото = рік оголошення, VIN узгоджено з роком
-  const { checkVin } = await import('../server/services/vin.js');
-  for (const c of cars.filter((x) => x.status === 'available' && !db.orders.findOne((o) => o.carId === x.id))) {
-    assert.equal(photoYear(c.photos[0].title), c.year, c.photos[0].title);
-    assert.ok(checkVin(c.vin, c.year).ok, c.vin);
-    if (c.isNew) assert.ok(c.year >= new Date().getFullYear() - 1);
-  }
-  // запити: основний на модель і, за потреби, окремі за кольорами
-  assert.ok(requests.length <= 36 * 26, `запитів: ${requests.length}`);
+  // не більше двох запитів на модель
+  assert.ok(requests.length <= 36 * 2, `запитів: ${requests.length}`);
   // «Інші фото»: нове головне фото відрізняється від попереднього
   const car = cars[0];
   const before = car.photos.map((p) => p.url);
@@ -97,7 +84,7 @@ test('слова-фільтри — лише цілі слова', () => {
   const car = { color: 'Білий', year: 2020 };
   assert.ok(scoreImage({ title: '2020 Toyota Corolla white.jpg' }, car) > 0);
   assert.ok(scoreImage({ title: 'Toy car Toyota Corolla.jpg' }, car) < -5);
-  assert.ok(scoreImage({ title: 'Nissan Primera 2020.jpg' }, car) > -5); // «rim» у «Primera» не відкидає фото
+  assert.ok(scoreImage({ title: 'Nissan Primera 2020.jpg' }, car) > 0);
 });
 
 test('мініатюри Commons будуються з адреси оригіналу', async () => {
@@ -132,66 +119,4 @@ test('демо-база: усі VIN коректні; fix-vins виправля�
   assert.equal(fixVins(), 1);
   assert.equal(checkVin(shared.cars.getById(car.id).vin, car.year).ok, true);
   assert.equal(new Set(shared.cars.all().map((c) => c.vin)).size, shared.cars.all().length);
-});
-
-
-test('колір, рік і кузов з назви файлу Commons', () => {
-  assert.equal(photoColor('2019 Volkswagen Golf VII GTI weiß.jpg'), 'Білий');
-  assert.equal(photoColor('Skoda Octavia Combi rot 2020.jpg'), 'Червоний');
-  assert.equal(photoColor('Toyota RAV4 2021.jpg'), null);
-  assert.equal(photoColor('Red and white BMW X5.jpg'), null, 'два кольори — невідомо');
-  assert.equal(photoColor('Toyota Corolla Gray.jpg'), 'Сірий');
-  assert.equal(photoYear('Toyota RAV4 2019-03-12 front.jpg'), null, 'дата зйомки — не рік випуску');
-  assert.equal(photoYear('2018 Toyota RAV4 taken 2021-05-01.jpg'), 2018);
-  assert.equal(photoBody('Skoda Octavia Combi 2020.jpg'), 'wagon');
-  assert.equal(photoBody('VW Passat Variant B8.jpg'), 'wagon');
-  assert.equal(photoBody('BMW 3 Series Sedan.jpg'), 'sedan');
-  assert.equal(photoBody('Toyota RAV4.jpg'), null);
-});
-
-test('фото іншого кузова, покоління, кольору чи вид ззаду відкидаються', () => {
-  const car = { color: 'Білий', year: 2021, bodyType: 'hatchback' };
-  assert.equal(rateImage({ title: '2021 VW Golf Variant white.jpg' }, car), null, 'універсал замість хетчбека');
-  assert.equal(rateImage({ title: '2012 VW Golf white.jpg' }, car), null, 'інше покоління');
-  assert.equal(rateImage({ title: '2021 VW Golf red.jpg' }, car), null, 'інший колір у суворому режимі');
-  assert.equal(rateImage({ title: '2021 VW Golf white rear.jpg' }, car), null, 'вид ззаду');
-  assert.ok(rateImage({ title: '2021 VW Golf red.jpg' }, car, { adapt: true }) !== null, 'демо-режим: колір візьметься з фото');
-  assert.ok(rateImage({ title: '2021 VW Golf white.jpg' }, car) > rateImage({ title: 'VW Golf.jpg' }, car));
-});
-
-test('підбір фото продовжується з місця зупинки; власні фото менеджера не змінюються', async () => {
-  await resolveCarPhotos({ fetchImpl: fakeCommons });
-  assert.equal(missingPhotos().cars, 0);
-  const [a, b] = db.cars.all().filter((c) => c.status === 'available');
-  db.cars.update(a.id, { photosVersion: 3 }); // оброблене за старими правилами (перезапуск посеред підбору)
-  const own = [{ url: 'https://example.com/my-car.jpg', thumb: '', source: '', title: '' }];
-  db.cars.update(b.id, { photosVersion: 3, photos: own });
-  assert.ok(hasOwnPhotos(db.cars.getById(b.id)));
-  assert.equal(missingPhotos().cars, 1, 'чекає лише авто з фото за старими правилами');
-  const before = requests.length;
-  assert.equal(await resolveCarPhotos({ fetchImpl: fakeCommons }), 1);
-  assert.ok(requests.length > before);
-  assert.equal(db.cars.getById(a.id).photosVersion, PHOTOS_VERSION);
-  assert.deepEqual(db.cars.getById(b.id).photos, own);
-  assert.equal(missingPhotos().cars, 0);
-});
-
-test('проксі фото: лише upload.wikimedia.org, повтор після 429, кеш', async () => {
-  const { loadImage, isAllowedImage } = await import('../server/routes/images.js');
-  const ok = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Car.jpg/500px-Car.jpg';
-  assert.ok(isAllowedImage(ok));
-  assert.ok(!isAllowedImage('https://example.com/a.jpg'));
-  assert.ok(!isAllowedImage('http://upload.wikimedia.org/wikipedia/commons/a/ab/Car.jpg'));
-  assert.ok(!isAllowedImage('https://upload.wikimedia.org.evil.com/wikipedia/commons/a/ab/Car.jpg'));
-  let calls = 0;
-  const fake = async () => {
-    calls += 1;
-    if (calls === 1) return new Response('busy', { status: 429 });
-    return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
-  };
-  const first = await loadImage(ok, fake);
-  assert.equal(calls, 2, 'після 429 — повторна спроба');
-  assert.equal(first.type, 'image/jpeg');
-  await loadImage(ok, fake);
-  assert.equal(calls, 2, 'вдруге — з кешу');
 });

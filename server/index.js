@@ -14,10 +14,9 @@ import tradeInRoutes from './routes/tradeIn.js';
 import orderRoutes from './routes/orders.js';
 import adminRoutes from './routes/admin.js';
 import telegramRoutes from './routes/telegram.js';
-import imageRoutes from './routes/images.js';
 import { TelegramBot, setBot, startReminders } from './services/telegram.js';
 import { HttpError } from './utils/http.js';
-import { startPhotoLoader, missingPhotos } from './services/photos.js';
+import { startPhotoLoader } from './services/photos.js';
 import { fixVins } from './db/fixVins.js';
 import { fileURLToPath } from 'node:url';
 
@@ -27,8 +26,7 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   // REST API
-  // photosLeft — скільки оголошень ще чекають на підбір фото (видно хід оновлення після деплою)
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', storage: db.kind, photosLeft: missingPhotos().cars, time: new Date().toISOString() }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', storage: db.kind, time: new Date().toISOString() }));
   app.use('/api/auth', authRoutes);
   app.use('/api/brands', brandRoutes);
   app.use('/api/cars', carRoutes);
@@ -38,7 +36,6 @@ export function createApp() {
   app.use('/api/orders', orderRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/telegram', telegramRoutes);
-  app.use('/api/img', imageRoutes);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Маршрут API не знайдено')));
 
   // Зібраний фронтенд (React SPA)

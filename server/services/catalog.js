@@ -44,14 +44,12 @@ export function enrichCar(car) {
     ...car,
     brandName: brand?.name || '—',
     modelName: model?.name || '—',
-    // кузов оголошення (для моделей з кількома кузовами береться з фото), інакше — кузов моделі
-    bodyType: car.bodyType || model?.bodyType || 'sedan',
+    bodyType: model?.bodyType || 'sedan',
     // власні фото оголошення мають пріоритет над фото моделі
     photos: car.photos || [],
-    // лише власні фото оголошення: фото моделі може бути іншого кольору чи покоління
-    photoUrl: car.photos?.[0]?.url || '',
-    photoThumb: car.photos?.[0]?.thumb || car.photos?.[0]?.url || '',
-    photoSource: car.photos?.[0]?.source || '',
+    photoUrl: car.photos?.[0]?.url || model?.photoUrl || '',
+    photoThumb: car.photos?.[0]?.thumb || model?.photoThumb || model?.photoUrl || '',
+    photoSource: car.photos?.[0]?.source || model?.photoSource || '',
     wiki: model ? wikiTitle(brand?.name, model) : '',
     title: `${brand?.name || ''} ${model?.name || ''}`.trim(),
     priceUah: Math.round(car.price * settings.usdRate),
