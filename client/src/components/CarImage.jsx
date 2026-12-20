@@ -28,7 +28,7 @@ export default function CarImage({ bodyType = 'sedan', color = 'Сірий', cla
     <div className={`relative overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 ${className}`}>
       <svg viewBox="0 0 240 110" className="h-full w-full" role="img" aria-label="Ілюстрація автомобіля">
         <ellipse cx="120" cy="88" rx="104" ry="6" fill="#0f172a" opacity="0.12" />
-        <path d={path} fill={fill} stroke="rgb(var(--c-ink))" strokeOpacity="0.3" strokeWidth="1.5" />
+        <path d={path} fill={fill} stroke="#0f172a" strokeOpacity="0.25" strokeWidth="1.5" />
         <path d="M86 44 Q98 31 110 30 L146 30 Q158 31 168 43 Z" fill="#0f172a" opacity="0.18" />
         <circle cx="62" cy="76" r="14" fill="#1e293b" />
         <circle cx="62" cy="76" r="6" fill="#cbd5e1" />
