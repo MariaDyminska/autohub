@@ -3,7 +3,7 @@ import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { db } from './db/jsonStore.js';
+import { db } from './db/store.js';
 import { seedDatabase } from './db/seed.js';
 import authRoutes from './routes/auth.js';
 import brandRoutes from './routes/brands.js';
@@ -13,7 +13,12 @@ import creditRoutes from './routes/credit.js';
 import tradeInRoutes from './routes/tradeIn.js';
 import orderRoutes from './routes/orders.js';
 import adminRoutes from './routes/admin.js';
+import telegramRoutes from './routes/telegram.js';
+import { TelegramBot, setBot, startReminders } from './services/telegram.js';
 import { HttpError } from './utils/http.js';
+import { startPhotoLoader } from './services/photos.js';
+import { fixVins } from './db/fixVins.js';
+import { fileURLToPath } from 'node:url';
 
 export function createApp() {
   const app = express();
@@ -21,7 +26,7 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   // REST API
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', storage: db.kind, time: new Date().toISOString() }));
   app.use('/api/auth', authRoutes);
   app.use('/api/brands', brandRoutes);
   app.use('/api/cars', carRoutes);
@@ -30,6 +35,7 @@ export function createApp() {
   app.use('/api/trade-in', tradeInRoutes);
   app.use('/api/orders', orderRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/telegram', telegramRoutes);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Маршрут API не знайдено')));
 
   // Зібраний фронтенд (React SPA)
@@ -50,11 +56,32 @@ export function createApp() {
   return app;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = !!process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
 if (isMain) {
+  await db.init();
+  console.log(`Сховище даних: ${db.label}`);
   if (db.isEmpty()) {
     seedDatabase();
-    console.log('Створено демонстраційні дані у', config.dataDir);
+    await db.flush();
+    console.log('Створено демонстраційні дані');
+  }
+  // одноразове оновлення: VIN демо-авто з попередніх версій отримують код року й контрольну цифру (ISO 3779)
+  if (!db.settings.get().vinChecksumFixed) {
+    const fixed = fixVins();
+    db.settings.set({ ...db.settings.get(), vinChecksumFixed: true });
+    await db.flush();
+    if (fixed) console.log(`VIN оновлено за ISO 3779: ${fixed}`);
+  }
+  startPhotoLoader();
+  if (config.telegramToken) {
+    const bot = new TelegramBot({ token: config.telegramToken, siteUrl: config.siteUrl });
+    bot
+      .start()
+      .then(() => {
+        setBot(bot);
+        startReminders();
+      })
+      .catch((err) => console.warn('Telegram-бот не запустився:', err.message, '— перевірте TELEGRAM_BOT_TOKEN'));
   }
   createApp().listen(config.port, () => {
     console.log(`AutoHub запущено: http://localhost:${config.port}`);
