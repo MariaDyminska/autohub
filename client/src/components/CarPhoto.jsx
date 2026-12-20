@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import CarImage from './CarImage.jsx';
+import RetryImg from './RetryImg.jsx';
 
 /**
  * Фото авто: власне фото оголошення (галерея з Wikimedia Commons або посилання менеджера).
@@ -15,13 +16,12 @@ export default function CarPhoto({ car, large = false, className = '' }) {
   if (!src || failed) return <CarImage bodyType={car.bodyType} color={car.color} className={className} />;
   return (
     <div className={`overflow-hidden bg-slate-100 ${className}`}>
-      <img
+      <RetryImg
         src={src}
         alt={car.title || 'Фото автомобіля'}
         loading="lazy"
-        referrerPolicy="no-referrer"
         className="h-full w-full object-cover"
-        onError={() => setFailed(true)}
+        onFail={() => setFailed(true)}
       />
     </div>
   );
