@@ -154,3 +154,12 @@ test('згода на обробку персональних даних: обо
   assert.ok(u.email.endsWith('@autohub.invalid'));
   assert.equal((await call('POST', '/auth/login', { email: 'consent@ex.ua', password: 'secret1' })).status, 401);
 });
+
+test('POST /cars/recommend: підбір авто за відповідями', async () => {
+  const { status, data } = await call('POST', '/cars/recommend', { purpose: 'family', budget: 40000, condition: 'any', transmission: 'automatic', fuel: 'any', people: 'big', priority: 'price' });
+  assert.equal(status, 200);
+  assert.ok(data.items.length > 0 && data.items.length <= 6);
+  assert.ok(data.items.every((c) => c.price <= 40000 * 1.05 && c.status === 'available' && c.match >= 0 && c.match <= 100));
+  assert.ok(data.items.every((c, i, a) => i === 0 || a[i - 1].match >= c.match), 'відсортовано за відповідністю');
+  assert.match(data.understood, /для сім’ї/);
+});

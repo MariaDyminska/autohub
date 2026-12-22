@@ -8,6 +8,7 @@ import { checkVin, vinRegion } from '../services/vin.js';
 import { availableSlots, bookingDays } from '../services/testDrive.js';
 import { compareCars } from '../services/compare.js';
 import { describeQuery, matchCars, parseQuery } from '../services/textSearch.js';
+import { describeAnswers, recommendCars } from '../services/recommend.js';
 
 const router = Router();
 
@@ -68,6 +69,19 @@ router.get('/', (req, res) => {
     total: filtered.length,
     page,
     pages: Math.max(1, Math.ceil(filtered.length / limit)),
+  });
+});
+
+// POST /api/cars/recommend — «Підбір авто»: відповіді клієнта → найкращі авто з відсотком відповідності
+router.post('/recommend', (req, res) => {
+  const cars = db.cars.find((c) => c.status === 'available').map(enrichCar);
+  const result = recommendCars(cars, req.body || {});
+  res.json({
+    understood: describeAnswers(result.answers),
+    relaxed: result.relaxed,
+    total: result.total,
+    weights: result.weights,
+    items: result.items.map(({ car, score, reasons }) => ({ ...car, match: score, reasons })),
   });
 });
 

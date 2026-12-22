@@ -203,3 +203,39 @@ test('VIN: контрольна цифра й код року за ISO 3779', as
   assert.deepEqual([checkVin(vin, 2021).ok, checkVin(vin, 2019).yearMatch], [true, false]);
   assert.equal(checkVin(vin).manufacturer, 'BMW (Німеччина)');
 });
+
+test('підбір авто: зважена сума, жорсткі умови, послаблення й різноманітність', async () => {
+  const { recommendCars, weightsFor, normalizeAnswers } = await import('../server/services/recommend.js');
+  const sum = (w) => Object.values(w).reduce((s, v) => s + v, 0);
+  for (const p of ['price', 'economy', 'comfort', 'fresh']) assert.ok(Math.abs(sum(weightsFor(p)) - 1) < 1e-9, 'сума ваг = 1');
+  assert.ok(weightsFor('price').price > weightsFor('fresh').price, 'пріоритет «ціна» збільшує вагу ціни');
+  assert.equal(normalizeAnswers({ purpose: 'xxx', budget: 123 }).purpose, 'city', 'невідомі відповіді → за замовчуванням');
+
+  let n = 0;
+  const car = (over) => ({ id: `c${n += 1}`, modelId: `m${n}`, status: 'available', isNew: false, price: 20000, year: 2020, mileage: 60000, power: 150, fuel: 'petrol', transmission: 'automatic', bodyType: 'sedan', owners: 1, accidents: 'none', ...over });
+  const cars = [
+    car({ bodyType: 'minivan', price: 24000 }),
+    car({ bodyType: 'suv', price: 23000 }),
+    car({ bodyType: 'coupe', price: 22000 }),
+    car({ bodyType: 'hatchback', price: 15000 }),
+    car({ bodyType: 'wagon', price: 18000 }),
+    car({ bodyType: 'suv', price: 50000 }), // поза бюджетом
+    car({ bodyType: 'minivan', price: 21000, status: 'reserved' }), // не в наявності
+  ];
+  const fam = recommendCars(cars, { purpose: 'family', budget: 25000, people: 'big', priority: 'comfort' });
+  assert.equal(fam.total, 3, 'бюджет, наявність і місткість для 5+ людей відсіюють решту');
+  assert.ok(fam.items.every((i) => ['minivan', 'suv', 'wagon'].includes(i.car.bodyType)), 'для 5+ людей — лише місткі кузови');
+  const city = recommendCars(cars, { purpose: 'city', budget: 25000, people: 'solo', priority: 'comfort' });
+  assert.equal(city.items[0].car.bodyType, 'hatchback', 'для міста й 1–2 людей перший — хетчбек');
+  assert.ok(fam.items.every((i) => i.score >= 0 && i.score <= 100 && i.reasons.length === 3));
+
+  // електро немає → умову «пальне» послаблено, і клієнт про це дізнається
+  const ev = recommendCars(cars, { fuel: 'electric', budget: 25000 });
+  assert.deepEqual(ev.relaxed, ['тип пального']);
+  assert.ok(ev.items.length >= 3);
+
+  // не більше двох авто однієї моделі
+  const same = Array.from({ length: 5 }, (_, i) => car({ modelId: 'same', price: 10000 + i }));
+  const r = recommendCars([...same, car({ price: 9000 })], { budget: 0 });
+  assert.equal(r.items.filter((i) => i.car.modelId === 'same').length, 2);
+});
