@@ -49,6 +49,7 @@ function Header() {
       <NavLink to="/catalog?condition=used" className={catalogCls('used')} onClick={() => setOpen(false)}>Вживані</NavLink>
       <NavLink to="/catalog?condition=new" className={catalogCls('new')} onClick={() => setOpen(false)}>Нові</NavLink>
       <NavLink to="/catalog" className={catalogCls('')} onClick={() => setOpen(false)}>Усі авто</NavLink>
+      <NavLink to="/pidbir" className={navCls} onClick={() => setOpen(false)}>Підбір авто</NavLink>
       <NavLink to="/credit" className={navCls} onClick={() => setOpen(false)}>Кредит</NavLink>
       <NavLink to="/favorites" className={navCls} onClick={() => setOpen(false)}>
         <span className="inline-flex items-center gap-1.5">
@@ -121,6 +122,7 @@ function Footer() {
           <ul className="mt-2 space-y-1">
             <li><Link to="/catalog?condition=new" className="hover:text-slate-900">Нові авто</Link></li>
             <li><Link to="/catalog?condition=used" className="hover:text-slate-900">Авто з пробігом</Link></li>
+            <li><Link to="/pidbir" className="hover:text-slate-900">Підбір авто за запитаннями</Link></li>
             <li><Link to="/credit" className="hover:text-slate-900">Кредитний калькулятор</Link></li>
             <li><Link to="/trade-in" className="hover:text-slate-900">Trade-in</Link></li>
             <li><Link to="/compare" className="hover:text-slate-900">Порівняння авто</Link></li>

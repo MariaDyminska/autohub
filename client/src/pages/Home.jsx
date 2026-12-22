@@ -92,6 +92,10 @@ function SearchPanel({ stats }) {
         </div>
         <button type="submit" className="btn-secondary">Знайти</button>
       </form>
+      <p className="mt-3 text-sm text-slate-500">
+        Не знаєте, що обрати?{' '}
+        <Link to="/pidbir" className="font-semibold text-brand-700 hover:underline">Пройдіть підбір за 7 запитаннями →</Link>
+      </p>
     </div>
   );
 }

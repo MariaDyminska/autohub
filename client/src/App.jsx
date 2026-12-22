@@ -15,6 +15,7 @@ import Profile from './pages/Profile.jsx';
 import Admin from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Compare from './pages/Compare.jsx';
+import Picker from './pages/Picker.jsx';
 import Favorites from './pages/Favorites.jsx';
 import Stickers from './pages/Stickers.jsx';
 import Privacy from './pages/Privacy.jsx';
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="catalog" element={<Catalog />} />
           <Route path="cars/:id" element={<CarDetails />} />
           <Route path="compare" element={<Compare />} />
+          <Route path="pidbir" element={<Picker />} />
           <Route path="favorites" element={<Favorites />} />
           <Route path="stickers" element={<Stickers />} />
           <Route path="privacy" element={<Privacy />} />
